@@ -29,7 +29,7 @@ export function AnexosProvider({ rows, hints = {}, onFolder, children }) {
     <Ctx.Provider value={api}>
       {children}
       {viewer && <AnexoViewer items={viewer.items} start={viewer.index} onClose={() => setViewer(null)} onSetup={() => { setViewer(null); setFolder(true) }} />}
-      {picker && <AnexoPicker title={picker.title} hints={picker.hints} slot={picker.slot} selfKey={picker.selfKey} used={used} onPick={closePicker} onClose={() => closePicker(null)} onSetup={() => setFolder(true)} />}
+      {picker && <AnexoPicker title={picker.title} hints={picker.hints} slot={picker.slot} selfKey={picker.selfKey} siblings={picker.siblings} used={used} onPick={closePicker} onClose={() => closePicker(null)} onSetup={() => setFolder(true)} />}
       {folder && <FolderModal hints={hints} onFolder={onFolder} onClose={() => setFolder(false)} />}
     </Ctx.Provider>
   )
@@ -174,7 +174,7 @@ function AnexoViewer({ items, start, onClose, onSetup }) {
 }
 
 // ---------- escolher o arquivo dentro da pasta do tipo ----------
-function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, used, onPick, onClose, onSetup }) {
+function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, siblings = [], used, onPick, onClose, onSetup }) {
   const state = useFolder()
   const src = sourceSlot(state, slot) // pasta do tipo; sem ela, a outra
   const [info, setInfo] = useState(null) // { files, total, ignored, truncated }
@@ -195,13 +195,29 @@ function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, used, onPick
   const files = info?.files
   // com uma pasta só (comprovantes sem pasta própria), fatura e comprovante saem da mesma pasta: um arquivo usado como um não serve como o outro
   const sameFolder = !!sourceSlot(state, 'fatura') && sourceSlot(state, 'fatura') === sourceSlot(state, 'comprovante')
+  // índice dos arquivos já anexados; aceita também o caminho salvo com o nome da pasta na frente (ou completo do Windows)
+  const names = `${state.fatura.name}|${state.comprovante.name}`
+  const usedIdx = useMemo(() => {
+    const roots = names.split('|').filter(Boolean).map((n) => n.toLowerCase())
+    const out = { fatura: new Map(), comprovante: new Map() }
+    for (const sl of ['fatura', 'comprovante']) {
+      used?.[sl]?.forEach((list, k) => {
+        const keys = new Set([k]), segs = k.split('/')
+        for (const rn of roots) { const at = segs.indexOf(rn); if (at >= 0 && at < segs.length - 1) keys.add(segs.slice(at + 1).join('/')) }
+        keys.forEach((kk) => out[sl].set(kk, [...(out[sl].get(kk) || []), ...list]))
+      })
+    }
+    return out
+  }, [used, names])
+  const sibKey = siblings.map((s) => normPath(s).toLowerCase()).join('|')
   const usedBy = (p) => {
     const k = normPath(p).toLowerCase()
     const out = []
-    for (const sl of sameFolder ? ['fatura', 'comprovante'] : [slot]) (used?.[sl]?.get(k) || []).forEach((u) => { if (u.key !== selfKey) out.push(u.label) })
+    for (const sl of sameFolder ? ['fatura', 'comprovante'] : [slot]) (usedIdx[sl].get(k) || []).forEach((u) => { if (u.key !== selfKey) out.push(u.label) })
+    if (sameFolder && sibKey && sibKey.split('|').includes(k)) out.push('este mesmo lançamento') // já é a fatura (ou o comprovante) desta linha
     return [...new Set(out)]
   }
-  const hiddenCount = useMemo(() => (files || []).filter((p) => usedBy(p).length).length, [files, used, sameFolder, selfKey, slot]) // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenCount = useMemo(() => (files || []).filter((p) => usedBy(p).length).length, [files, usedIdx, sibKey, sameFolder, selfKey, slot]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (p) => { const by = usedBy(p); if (by.length) setDup({ path: p, by }); else onPick(p) }
   const hintKey = hints.join('|')
   const ranked = useMemo(() => {
@@ -210,7 +226,7 @@ function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, used, onPick
     return (files || []).filter((p) => (!needle || p.toLowerCase().includes(needle)) && (showUsed || !usedBy(p).length))
       .map((p) => ({ p, s: toks.reduce((a, t) => a + (p.toLowerCase().includes(t) ? 1 : 0), 0) }))
       .sort((a, b) => b.s - a.s || a.p.localeCompare(b.p, 'pt-BR'))
-  }, [files, q, hintKey, showUsed, used, sameFolder, selfKey, slot]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [files, q, hintKey, showUsed, usedIdx, sibKey, sameFolder, selfKey, slot]) // eslint-disable-line react-hooks/exhaustive-deps
   const needPerm = !src && (state.fatura.needsPermission || state.comprovante.needsPermission)
   const reconnectAny = () => reconnect(state[slot].needsPermission ? slot : state.fatura.needsPermission ? 'fatura' : 'comprovante')
   const handleMode = !!src && state[src].mode === 'pasta'
@@ -250,7 +266,7 @@ function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, used, onPick
             {hiddenCount > 0 && (
               <label className="anexo-used-toggle">
                 <input type="checkbox" checked={showUsed} onChange={(e) => setShowUsed(e.target.checked)} />
-                {showUsed ? `Mostrando os ${hiddenCount} já anexados em outras faturas` : `${hiddenCount} arquivo${hiddenCount === 1 ? ' já anexado' : 's já anexados'} em outras faturas ${hiddenCount === 1 ? 'oculto' : 'ocultos'}. Mostrar`}
+                {showUsed ? `Mostrando também os ${hiddenCount} já anexados` : `${hiddenCount} arquivo${hiddenCount === 1 ? ' já anexado' : 's já anexados'} ${hiddenCount === 1 ? 'oculto' : 'ocultos'}. Mostrar`}
               </label>
             )}
             <div className="anexo-list">
@@ -278,8 +294,8 @@ function AnexoPicker({ title, hints = [], slot = 'fatura', selfKey, used, onPick
         {err && <p className="anexo-warn">{err} {err.includes('Reconectar') && <button type="button" className="sec sm" onClick={reconnectAny}>🔓 Reconectar</button>}</p>}
         <label className="anexo-manual">Ou digite o caminho relativo à pasta {SLOT_NAME[slot]}
           <span className="anexo-manual-row">
-            <input className="cell" placeholder="2026-11/cartao.pdf" value={manual} onChange={(e) => setManual(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && manual.trim()) onPick(manual.trim()) }} />
-            <button type="button" className="sec" disabled={!manual.trim()} onClick={() => onPick(manual.trim())}>Usar</button>
+            <input className="cell" placeholder="2026-11/cartao.pdf" value={manual} onChange={(e) => setManual(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && manual.trim()) choose(normPath(manual)) }} />
+            <button type="button" className="sec" disabled={!manual.trim()} onClick={() => choose(normPath(manual))}>Usar</button>
           </span>
         </label>
         <div className="actions"><button type="button" className="sec" onClick={onClose}>Cancelar</button></div>
@@ -369,12 +385,12 @@ function FolderModal({ hints, onFolder, onClose }) {
 }
 
 // ---------- campo de anexos (fatura ou comprovante de uma linha) ----------
-export function AnexosField({ label, icon = '📎', slot = 'fatura', selfKey, value, onChange, hints = [], locked = false, single = false }) {
+export function AnexosField({ label, icon = '📎', slot = 'fatura', selfKey, siblings = [], value, onChange, hints = [], locked = false, single = false }) {
   const ui = useAnexosUI()
   const list = Array.isArray(value) ? value : []
   if (!ui || (locked && !list.length)) return null
   const add = async () => {
-    const p = await ui.pick({ title: `Anexar ${label.toLowerCase()}`, hints, slot, selfKey })
+    const p = await ui.pick({ title: `Anexar ${label.toLowerCase()}`, hints, slot, selfKey, siblings })
     if (p && !list.includes(p)) onChange([...list, p])
   }
   return (
@@ -398,8 +414,8 @@ export function AnexosBar({ row, onChange, locked = false }) {
   if (locked && !fat.length && !comp.length) return null
   return (
     <div className="anexos-bar">
-      <AnexosField single slot="fatura" selfKey={rowKey(row)} label="Fatura" icon="📄" value={fat} onChange={(v) => onChange({ FATURAS: v })} hints={[...base, 'fatura', 'boleto']} locked={locked} />
-      <AnexosField single slot="comprovante" selfKey={rowKey(row)} label="Comprovante" icon="🧾" value={comp} onChange={(v) => onChange({ COMPROVANTES: v })} hints={[...base, 'comprovante']} locked={locked} />
+      <AnexosField single slot="fatura" selfKey={rowKey(row)} siblings={comp} label="Fatura" icon="📄" value={fat} onChange={(v) => onChange({ FATURAS: v })} hints={[...base, 'fatura', 'boleto']} locked={locked} />
+      <AnexosField single slot="comprovante" selfKey={rowKey(row)} siblings={fat} label="Comprovante" icon="🧾" value={comp} onChange={(v) => onChange({ COMPROVANTES: v })} hints={[...base, 'comprovante']} locked={locked} />
     </div>
   )
 }

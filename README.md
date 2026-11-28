@@ -502,7 +502,7 @@ Anexos/
 
 - A lista só mostra **PDF, PNG, JPG, JFIF, WEBP, GIF, BMP, SVG e AVIF**. Se ela vier vazia, a janela diz quantos arquivos leu e quais tipos encontrou (ex.: `.docx (3)`). Pastas que começam com ponto são ignoradas. O arquivo escolhido precisa estar **dentro da pasta conectada**; fora dela o app avisa
 - Aceita **PDF, PNG, JPG, WEBP, GIF, BMP e SVG**. O app reconhece o **tipo real pelo conteúdo**, então um PDF com nome `.png` abre como PDF (com um aviso). Renomear a extensão **não converte** o arquivo. O app **só lê**: não copia, move nem apaga arquivos. **✕** remove o anexo da despesa e o arquivo continua na pasta
-- A verificação de arquivos repetidos compara o caminho e vale entre **todas as linhas**: o arquivo da própria linha não é escondido dela. Com **uma pasta só**, um arquivo usado como fatura também some da lista de comprovantes (e vice-versa); com **duas pastas**, cada tipo olha só o seu
+- A verificação de arquivos repetidos compara o caminho e vale entre **todas as linhas**, na lista, na busca e no caminho digitado à mão. Ela reconhece o mesmo arquivo escrito de outro jeito (barras `\` ou `/`, maiúsculas, `./`, com o nome da pasta na frente ou até com o caminho completo do Windows). O arquivo que já é a fatura (ou o comprovante) **da própria linha** também some da lista do outro campo; já o que a linha tem no mesmo campo não é escondido dela. Com **uma pasta só**, um arquivo usado como fatura também some da lista de comprovantes (e vice-versa); com **duas pastas**, cada tipo olha só o seu
 - Se o arquivo não estiver na pasta do tipo, o app procura na outra pasta (por isso anexos antigos continuam abrindo ao separar as pastas)
 - Maiúsculas e minúsculas são ignoradas, e vale também o caminho com o nome da pasta na frente ou um caminho completo do Windows que contenha o nome da pasta
 - **Chrome, Edge e Opera** lembram a pasta; ao abrir de novo o navegador pede a permissão (**🔓 Reconectar**). **Firefox e Safari** não guardam a pasta: escolha-a de novo a cada vez que abrir o app
@@ -668,6 +668,7 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.11.42` Anexos: arquivo já anexado deixa de aparecer na busca, no caminho digitado e na outra aba da mesma linha; reconhece caminhos escritos de outro jeito
 - [X] `v26.11.41` PDF: o relatório completo agora inclui as Recomendações (perfil, indicadores, cenário de juros, plano da sobra e recomendações ativas)
 - [X] `v26.11.40` Nova aba Recomendações: reduzir gastos, reserva de emergência, alocação, riscos, plano da sobra mensal e simulador, com base nos seus dados e nos juros de hoje
 - [X] `v26.11.39` Anexos: arquivos já anexados a outra fatura ou comprovante somem da lista de sugestões (com opção de mostrar e aviso de repetição)
