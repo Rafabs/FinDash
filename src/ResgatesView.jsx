@@ -43,11 +43,19 @@ export default function ResgatesView({ rows, period, setPeriod, onEdit, onDelete
     const list = Object.entries(by).sort((a, b) => b[1] - a[1])
     return { by, cnt, list, total: ganhos + perdas, ganhos, perdas }
   }, [base])
+  // soma do que está filtrado (produtos escolhidos e/ou busca): o topo passa a mostrar o total do filtro, não só o do período
+  const filtrando = prods.length > 0 || q.trim() !== ''
+  const view = useMemo(() => {
+    let ganhos = 0, perdas = 0
+    filtered.forEach(({ r }) => { const v = val(r); if (v >= 0) ganhos += v; else perdas += v })
+    return { total: ganhos + perdas, ganhos, perdas, n: filtered.length, media: filtered.length ? (ganhos + perdas) / filtered.length : 0 }
+  }, [filtered])
+  const filtroTxt = [prods.length ? (prods.length > 3 ? `${prods.slice(0, 3).join(', ')} +${prods.length - 3}` : prods.join(', ')) : '', q.trim() ? `busca “${q.trim()}”` : ''].filter(Boolean).join(' · ')
   const top = stat.list.slice(0, 5)
   const resto = stat.list.slice(5).reduce((s, [, v]) => s + v, 0)
   const segs = [...top, ...(stat.list.length > 5 ? [['Demais', resto]] : [])]
   const pos = segs.reduce((s, [, v]) => s + Math.max(v, 0), 0)
-  const dir = stat.total > 0 ? 'up' : stat.total < 0 ? 'down' : ''
+  const dir = view.total > 0 ? 'up' : view.total < 0 ? 'down' : ''
 
   useEffect(() => setPage(0), [period, prods, q, sort, size])
   const pages = Math.max(1, Math.ceil(sorted.length / size))
@@ -64,13 +72,15 @@ export default function ResgatesView({ rows, period, setPeriod, onEdit, onDelete
     <>
       <section className="hero">
         <div className="hero-main">
-          <small>Rentabilidade resgatada no período</small>
-          <strong>{brl(stat.total)}</strong>
+          <small>{filtrando ? `Soma do filtro: ${filtroTxt}` : 'Rentabilidade resgatada no período'}</small>
+          <strong>{brl(view.total)}</strong>
           <div className="pills">
-            <span className="pill">{base.length} resgates</span>
-            <span className={'pill ' + dir}>{stat.total > 0 ? '▲' : stat.total < 0 ? '▼' : '•'} soma às entradas</span>
-            <span className="pill">Ganhos <b>{brl(stat.ganhos)}</b></span>
-            {stat.perdas < 0 && <span className="pill">Perdas <b>{brl(stat.perdas)}</b></span>}
+            <span className="pill">{view.n} resgate{view.n === 1 ? '' : 's'}{filtrando ? ` de ${base.length}` : ''}</span>
+            <span className={'pill ' + dir}>{view.total > 0 ? '▲' : view.total < 0 ? '▼' : '•'} soma às entradas</span>
+            <span className="pill">Ganhos <b>{brl(view.ganhos)}</b></span>
+            {view.perdas < 0 && <span className="pill">Perdas <b>{brl(view.perdas)}</b></span>}
+            {filtrando && view.n > 0 && <span className="pill">Média <b>{brl(view.media)}</b></span>}
+            {filtrando && <span className="pill">Período todo <b>{brl(stat.total)}</b></span>}
           </div>
           <div className="pills dim"><span>{labelOf(period)}</span></div>
         </div>
@@ -95,7 +105,8 @@ export default function ResgatesView({ rows, period, setPeriod, onEdit, onDelete
       </div>
 
       <Table
-        cols={RES} rows={slice.map((x) => x.r)} offset={cur * size} toneMoney sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))}
+        cols={RES} rows={slice.map((x) => x.r)} offset={cur * size} toneMoney sort={sort} sumKey={RK}
+        resetKey={`${cur}|${size}|${q}|${prods.join(',')}|${sort?.key}|${sort?.dir}|${JSON.stringify(period)}|${rows.length}`} onSort={(k) => setSort((s) => nextSort(s, k))}
         onEdit={(n, k, v) => onEdit(slice[n].i, k, v)} onDelete={(n) => del(slice[n].i)}
         onDeleteMany={(ns) => ns.map((n) => slice[n].i).sort((a, b) => b - a).forEach(del)}
         rowEditing={(n) => editing.has(slice[n].i)} onToggleEdit={(n) => toggleEdit(slice[n].i)}

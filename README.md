@@ -60,6 +60,7 @@ Você importa a sua planilha (`.xlsx` ou `.csv`), edita os dados direto na tela,
 - Veja a explicação do indicador em [Renda por papel](#-renda-por-papel)
 **Resgates**
 - Resgates de investimentos com a **rentabilidade** obtida até a data do resgate (lucro, pode ser negativo)
+- **Soma do filtro:** ao escolher um ou mais produtos (ou buscar pelo nome), o topo da aba passa a mostrar o **total do que está filtrado** (resgates, total, ganhos, perdas e média por resgate) e, ao lado, o total do período todo para comparar. Ao marcar linhas pelo checkbox da tabela, o cabeçalho mostra também a **soma dos selecionados**
 - Esse valor **soma-se às entradas** (Extrato, fluxo de caixa e saldo do dashboard)
 - Filtros por período, produto e busca, com tabela editável e paginada
 **Despesas**
@@ -668,6 +669,7 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.11.43` Resgates: ao filtrar por produto ou busca, o topo mostra a soma do filtro (total, ganhos, perdas e média) e a tabela soma os selecionados
 - [X] `v26.11.42` Anexos: arquivo já anexado deixa de aparecer na busca, no caminho digitado e na outra aba da mesma linha; reconhece caminhos escritos de outro jeito
 - [X] `v26.11.41` PDF: o relatório completo agora inclui as Recomendações (perfil, indicadores, cenário de juros, plano da sobra e recomendações ativas)
 - [X] `v26.11.40` Nova aba Recomendações: reduzir gastos, reserva de emergência, alocação, riscos, plano da sobra mensal e simulador, com base nos seus dados e nos juros de hoje
