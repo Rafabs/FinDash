@@ -242,6 +242,10 @@ export function analyze({ data, cdi, selic, settings = {}, now = new Date() }) {
     // IOF
     const iof = carteira.filter((r) => r.IOF === 'SIM' && n0(r.VLR_APLICACAO) >= 1000)
     if (iof.length) add({ id: 'iof', tipo: 'alocacao', prioridade: 'baixa', icon: '🕒', titulo: 'Aplicações ainda no prazo do IOF', resumo: 'Resgatar antes de 30 dias de aplicação paga IOF. Se não precisa do dinheiro agora, espere a data abaixo.', evidencias: iof.map((r) => { const d = new Date(`${String(r.DATA_APLICACAO).slice(0, 10)}T12:00:00`); d.setDate(d.getDate() + 31); return `${r.PRODUTO || r.TIPO_PRODUTO}: ${money(r.TOTAL_ATUAL)} · sem IOF a partir de ${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}` }), acao: { tab: 'carteira', label: 'Ver Carteira' } })
+    // histórico da carteira parado ou ainda não gerado
+    const regs = [...new Set((data.historico || []).map((x) => String(x.DATA).slice(0, 10)))].sort()
+    const diasReg = regs.length ? Math.round((now - new Date(`${regs[regs.length - 1]}T12:00:00`)) / 864e5) : null
+    if (diasReg == null || diasReg > 35) add({ id: 'historico', tipo: 'organizacao', prioridade: 'baixa', icon: '🕰️', titulo: diasReg == null ? 'Gere o primeiro histórico da carteira' : `Último histórico da carteira há ${diasReg} dias`, resumo: 'O histórico guarda uma foto da carteira em cada data. Sem ele não dá para ver a evolução do patrimônio nem a de cada ativo. Gere um registro por mês (por exemplo, no fim do mês).', acao: { tab: 'historico', label: 'Ir para o Histórico' } })
     // valores desatualizados
     const ultimas = carteira.map((r) => String(r.ULTIMA_ATUAL || '').slice(0, 10)).filter(Boolean).sort()
     const antiga = ultimas[ultimas.length - 1]

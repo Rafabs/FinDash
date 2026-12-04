@@ -23,6 +23,8 @@ import { exportPdf } from './pdf.js'
 import PdfModal from './PdfModal.jsx'
 import { AnexosProvider } from './Anexos.jsx'
 import Recomendacoes from './Recomendacoes.jsx'
+import HistoricoView from './HistoricoView.jsx'
+import { snapshotCarteira, addSnapshot, removeSnapshot, demoHistorico } from './historico.js'
 import { analyze, PERFIS } from './recommend.js'
 import { VERSION } from './version.js'
 import { EMPTY_META, loadMeta, saveMeta, fmtDT, canPick, pickHandle, readHandle, saveHandle, loadHandle, clearHandle } from './fileMeta.js'
@@ -32,14 +34,14 @@ import { loadPrefs, applyPrefs, TAB_LABEL } from './prefs.js'
 import { CDI_CACHE_KEY, fetchLatestCdi, readCachedCdi, fetchLatestSelic, readCachedSelic, SELIC_CACHE_KEY } from './market.js'
 
 // rótulos curtos da barra de abas no celular
-const TAB_SHORT = { renda: 'Renda', recomendacoes: 'Dicas' }
-const TAB_ICONS = { dash: '📊', projecao: '🔮', renda: '💹', recomendacoes: '💡', carteira: '💼', extrato: '🧾', despesas: '💸', resgates: '🏁', notas: '📝' }
+const TAB_SHORT = { renda: 'Renda', recomendacoes: 'Dicas', historico: 'Histórico' }
+const TAB_ICONS = { dash: '📊', projecao: '🔮', renda: '💹', recomendacoes: '💡', carteira: '💼', historico: '🕰️', extrato: '🧾', despesas: '💸', resgates: '🏁', notas: '📝' }
 const KEY = 'fynn-control-v1'
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem(KEY)) || {}
-    return { carteira: normalizeGroups((d.carteira || []).map(recalcCart)), extrato: (d.extrato || []).map((r) => ({ ...r, CATEGORIA: r.CATEGORIA || categorize(r) })), categoriasExtrato: d.categoriasExtrato || [], despesas: d.despesas || [], contasDespesas: d.contasDespesas || [], resgates: d.resgates || [], notas: d.notas || '', notasHtml: d.notasHtml || '' }
-  } catch { return { carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], resgates: [], notas: '', notasHtml: '' } }
+    return { carteira: normalizeGroups((d.carteira || []).map(recalcCart)), extrato: (d.extrato || []).map((r) => ({ ...r, CATEGORIA: r.CATEGORIA || categorize(r) })), categoriasExtrato: d.categoriasExtrato || [], despesas: d.despesas || [], contasDespesas: d.contasDespesas || [], resgates: d.resgates || [], historico: d.historico || [], notas: d.notas || '', notasHtml: d.notasHtml || '' }
+  } catch { return { carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], resgates: [], historico: [], notas: '', notasHtml: '' } }
 }
 
 export default function App() {
@@ -155,6 +157,9 @@ export default function App() {
     extrato: d.extrato.map((r) => (r.CATEGORIA === name ? { ...r, CATEGORIA: moveTo } : r)),
     categoriasExtrato: (d.categoriasExtrato || []).filter((c) => c !== name),
   }))
+  // histórico da carteira: guarda uma "foto" dos ativos na data (um registro por data) ou apaga um registro
+  const gerarHistorico = (date) => setData((d) => ({ ...d, historico: addSnapshot(d.historico, snapshotCarteira(d, date), date) }))
+  const delHistorico = (date) => setData((d) => ({ ...d, historico: removeSnapshot(d.historico, date) }))
   const addResgate = () => setData((d) => ({ ...d, resgates: [...d.resgates, { DATA_RESGATE: today(), PRODUTO: '', 'RENTABILIDADE ATÉ DATA RESGATE': 0 }] }))
   const addExtrato = () => setData((d) => ({ ...d, extrato: [...d.extrato, { 'DATA DE RECEBIMENTO': today(), 'VALOR DA APLICAÇÃO': 0, CATEGORIA: 'Outros', ORIGEM: '', 'INSTITUIÇÃO': '', 'CNPJ / CPF': '', TIPO: '' }] }))
   // preferências do usuário (tema, cor, papel de parede, densidade, abas): salvas no navegador e na aba "Preferências" do XLSX
@@ -222,7 +227,7 @@ export default function App() {
   // recomendações calculadas com os dados de hoje; o número no menu é o de recomendações de prioridade alta ainda não ocultas
   const analysis = useMemo(() => analyze({ data, cdi, selic, settings: { perfil: prefs.recoPerfil, discricionarias: prefs.recoDiscricionarias } }), [data, cdi, selic, prefs.recoPerfil, prefs.recoDiscricionarias])
   const recoAlta = analysis.recs.filter((r) => r.prioridade === 'alta' && !(prefs.recoOcultas || []).includes(r.id)).length
-  const COUNTS = { ...(recoAlta ? { recomendacoes: recoAlta } : {}), carteira: data.carteira.length, extrato: data.extrato.length, despesas: data.despesas.length, resgates: data.resgates.length }
+  const COUNTS = { ...(recoAlta ? { recomendacoes: recoAlta } : {}), carteira: data.carteira.length, extrato: data.extrato.length, despesas: data.despesas.length, resgates: data.resgates.length, historico: new Set((data.historico || []).map((r) => r.DATA)).size }
   const handleFile = async (f, handle = null) => {
     if (!f) return
     try {
@@ -266,7 +271,7 @@ export default function App() {
   }
   const lockedCartRow = (r, k) => (r.__edit ? (isRV(r) ? k === 'TOTAL_ATUAL' : k === 'VLR_APLICACAO') : lockedCart(r, k))
   const cartCols = SHEETS.carteira.cols.map((c) => (c[0] === 'TIPO_INV' ? [c[0], 'select', c[2]] : c)) // Tipo vira lista (RF/RV) na edição
-  const clearAll = async () => { if (await confirmDialog({ title: 'Limpar todos os dados', message: 'Apagar todos os dados salvos neste navegador?', detail: 'Exporte o XLSX antes se quiser guardar uma cópia. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true })) { skipEdit.current = true; resetFile(); setData({ carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], resgates: [], notas: '', notasHtml: '' }); setTab('dash') } }
+  const clearAll = async () => { if (await confirmDialog({ title: 'Limpar todos os dados', message: 'Apagar todos os dados salvos neste navegador?', detail: 'Exporte o XLSX antes se quiser guardar uma cópia. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true })) { skipEdit.current = true; resetFile(); setData({ carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], resgates: [], historico: [], notas: '', notasHtml: '' }); setTab('dash') } }
 
   const edit = (key) => (i, col, val) => setData((d) => {
     let rows = d[key].map((r, j) => (j !== i ? r : key === 'carteira' ? recalcCart({ ...r, [col]: val }) : { ...r, [col]: val }))
@@ -309,7 +314,7 @@ export default function App() {
           <button className="icon" title="Alternar tema" onClick={() => setPrefs({ ...prefs, theme: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? '☀️' : '🌙'}</button>
         </div>
       </header>
-      {empty && tab !== 'notas' ? <Landing onPick={openFile} onFile={handleFile} onDemo={() => { skipEdit.current = true; resetFile(); setData(demoData()) }} onNotes={() => setTab('notas')} /> : (<>
+      {empty && tab !== 'notas' ? <Landing onPick={openFile} onFile={handleFile} onDemo={() => { skipEdit.current = true; resetFile(); const ex = demoData(); setData({ ...ex, historico: demoHistorico(ex) }) }} onNotes={() => setTab('notas')} /> : (<>
       <div className={'shell' + (sideMini ? ' side-mini' : '')}>
       <nav className="tabs" aria-label="Seções do app">
         {visibleTabs.map((k) => (
@@ -340,6 +345,7 @@ export default function App() {
         {tab === 'despesas' && (
           <AnexosProvider rows={data.despesas} hints={{ fatura: prefs.anexosPasta, comprovante: prefs.anexosPastaComprovante }} onFolder={(slot, name) => setPrefs((p) => ({ ...p, [slot === 'comprovante' ? 'anexosPastaComprovante' : 'anexosPasta']: name }))}><DespesasView rows={data.despesas} accounts={data.contasDespesas || []} onAddAccount={addExpenseAccount} onUpdateAccount={updateExpenseAccount} period={period} setPeriod={setPeriod} onUpdate={updDesp} onDelete={delDesp} onMoveItem={moveDespItem} onSaveMonth={saveMonth} onAddRows={addDesp} onAppendRows={appendDesp} /></AnexosProvider>
         )}
+        {tab === 'historico' && <HistoricoView data={data} onGenerate={gerarHistorico} onDelete={delHistorico} onGo={(t) => setTab(t)} />}
         {tab === 'resgates' && (
           <ResgatesView rows={data.resgates} period={period} setPeriod={setPeriod} onEdit={edit('resgates')} onDelete={del('resgates')} onAdd={addResgate} />
         )}

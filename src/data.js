@@ -33,6 +33,13 @@ export const EXT = [
 ]
 // Resgates: rentabilidade (lucro) obtida até a data do resgate; soma-se às entradas
 export const RK = 'RENTABILIDADE ATÉ DATA RESGATE'
+// Histórico da carteira: uma linha por ativo em cada data registrada (aba "Histórico" do XLSX)
+export const HIST = [
+  ['DATA', 'date', 'Data'], ['CHAVE', 'text', 'Chave'], ['ATIVO', 'text', 'Ativo'], ['PAPEL', 'text', 'Papel'], ['CLASSE', 'text', 'Classe'],
+  ['TIPO_PRODUTO', 'text', 'Categoria'], ['PRODUTO', 'text', 'Produto'], ['BANCO', 'text', 'Banco'],
+  ['QTD', 'num', 'Qtd.'], ['PRECO', 'num', 'Preço'], ['PRECO_MEDIO', 'num', 'Preço médio'], ['VLR_APLICADO', 'money', 'Aplicado'], ['VLR_ATUAL', 'money', 'Valor atual'],
+  ['RENTAB', 'money', 'Rentabilidade'], ['RENTAB_PCT', 'num', 'Rentabilidade (%)'], ['PESO_PCT', 'num', 'Peso (%)'], ['PROV_TOTAL', 'money', 'Proventos acumulados'],
+]
 export const RES = [
   ['DATA_RESGATE', 'date', 'Data'],
   ['PRODUTO', 'text', 'Produto', 260],
@@ -439,6 +446,11 @@ export async function importFile(file) {
     .filter((r) => r.name)
   const rs = wb.Sheets[SHEETS.resgates.name] || (wb.SheetNames[3] ? wb.Sheets[wb.SheetNames[3]] : null)
   if (rs && hasHdr(rs, 'DATA_RESGATE')) out.resgates = toRows(rs, RES)
+  const histSheet = wb.Sheets['Histórico']
+  if (histSheet && hasHdr(histSheet, 'CHAVE')) out.historico = toRows(histSheet, HIST).filter((r) => r.DATA && r.CHAVE).map((r) => { // completa o que faltar em linhas preenchidas à mão
+      const rent = r.RENTAB || (r.VLR_APLICADO ? r.VLR_ATUAL - r.VLR_APLICADO : 0)
+      return { ...r, ATIVO: r.ATIVO || r.CHAVE, CLASSE: ['RF', 'RV', 'PREV'].includes(String(r.CLASSE).toUpperCase()) ? String(r.CLASSE).toUpperCase() : 'RF', RENTAB: rent, RENTAB_PCT: r.RENTAB_PCT || (r.VLR_APLICADO ? rent / r.VLR_APLICADO : 0) }
+    })
   const noteSheet = wb.Sheets.Notas
   const notes = toNotes(noteSheet)
   if (notes !== null) {
@@ -478,6 +490,13 @@ export function exportXlsx(data) {
     const catSheet = XLSX.utils.aoa_to_sheet([['MÊS', 'GRUPO', 'ITEM', 'CATEGORIA', 'VALOR', 'STATUS', 'DATA_PAGAMENTO', 'FATURA', 'COMPROVANTE'], ...lines])
     catSheet['!cols'] = [{ wch: 10 }, { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 40 }, { wch: 40 }]
     XLSX.utils.book_append_sheet(wb, catSheet, 'Despesas por categoria')
+  }
+  if (data.historico?.length) {
+    const hs = sheetOf(data.historico, HIST)
+    hs['!cols'] = HIST.map(([k]) => ({ wch: k === 'ATIVO' || k === 'CHAVE' || k === 'PRODUTO' ? 30 : k === 'BANCO' || k === 'TIPO_PRODUTO' ? 22 : 14 }))
+    const pctCols = HIST.map(([k], i) => (k === 'RENTAB_PCT' || k === 'PESO_PCT' ? i : -1)).filter((i) => i >= 0)
+    for (let r = 1; r <= data.historico.length; r++) pctCols.forEach((c) => { const cell = hs[XLSX.utils.encode_cell({ r, c })]; if (cell) cell.z = '0.00%' })
+    XLSX.utils.book_append_sheet(wb, hs, 'Histórico') // fica depois das abas de dados, para não mudar a ordem delas
   }
   if (data.prefs) {
     const ps = XLSX.utils.aoa_to_sheet(prefsToRows(data.prefs))

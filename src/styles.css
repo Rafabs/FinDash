@@ -886,3 +886,24 @@ html[data-density=compact] main{font-size:13px}
 .reco-disc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:8px 0}.reco-disc-grid label{display:flex;align-items:center;gap:6px}
 .reco-aviso{margin:14px 0 4px;font-size:12px}.reco-nada,.reco-vazio{padding:18px}
 @media(max-width:700px){.reco-impacto{max-width:none;text-align:left}.reco-card header{flex-wrap:wrap}}
+
+/* Histórico da carteira */
+.hist-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin:0 0 14px}
+.hist-intro h2{margin:2px 0 4px}.hist-intro p{margin:0;max-width:66ch;color:var(--mut)}
+.hist-acoes{display:grid;gap:10px;justify-items:end}.hist-acoes .chips{margin:0}
+.hist-aviso{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,#d97706 13%,transparent);font-size:13px}
+.hist-kpis{margin-bottom:12px}.hist-kpis .kpi small.muted{display:block;margin-top:2px}.hist-kpis.small{margin:10px 0}
+.hist-chart-card,.hist-tabela,.hist-ativo,.hist-registros{margin-bottom:12px}
+.hist-chart-card h3,.hist-tabela h3,.hist-ativo h3{margin:0 0 2px}
+.hist-chart{height:300px;margin-top:10px}.hist-chart.short{height:240px}
+.hist-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.hist-toggle{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.hist-ativo select{max-width:100%}
+.hist-linha{cursor:pointer}.hist-linha:hover td{background:var(--hover)}.hist-linha.sel td{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.hist-linha:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.hist-tag{margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;text-transform:uppercase}
+.hist-tag.novo{color:#3b82f6;background:color-mix(in srgb,#3b82f6 14%,transparent)}.hist-tag.saiu{color:var(--neg);background:color-mix(in srgb,var(--neg) 14%,transparent)}
+.hist-registros summary{cursor:pointer;font-weight:700}
+.hist-data{display:grid;gap:6px;margin:10px 0;font-size:13px}.hist-previa{margin:6px 0}
+.hist-vazio{padding:18px}.hist-vazio p{margin:8px 0 12px}
+@media(max-width:700px){.hist-acoes{justify-items:start}.hist-chart{height:240px}}

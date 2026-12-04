@@ -1,5 +1,5 @@
 export const PREFS_KEY = 'fynn-prefs-v1'
-export const TABS = [['dash', 'Dashboard'], ['projecao', 'Projeção'], ['renda', 'Renda por papel'], ['recomendacoes', 'Recomendações'], ['carteira', 'Carteira'], ['extrato', 'Extrato'], ['despesas', 'Despesas'], ['resgates', 'Resgates'], ['notas', 'Notas']]
+export const TABS = [['dash', 'Dashboard'], ['projecao', 'Projeção'], ['renda', 'Renda por papel'], ['recomendacoes', 'Recomendações'], ['carteira', 'Carteira'], ['historico', 'Histórico da carteira'], ['extrato', 'Extrato'], ['despesas', 'Despesas'], ['resgates', 'Resgates'], ['notas', 'Notas']]
 export const TAB_LABEL = Object.fromEntries(TABS)
 export const ACCENTS = ['#00a99d', '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899']
 export const GRADIENTS = ['linear-gradient(135deg,#4f46e5,#06b6d4)', 'linear-gradient(135deg,#f59e0b,#ef4444)', 'linear-gradient(135deg,#10b981,#065f46)', 'linear-gradient(135deg,#0f172a,#334155)']

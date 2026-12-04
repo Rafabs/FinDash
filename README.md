@@ -19,8 +19,9 @@ Você importa a sua planilha (`.xlsx` ou `.csv`), edita os dados direto na tela,
 - Linhas do Extrato, Despesas e Resgates ficam travadas e só editam pelo **lápis ✏️**
 - Tema **claro e escuro** (segue o sistema e lembra a sua escolha)
 - **🎨 Personalização do layout** (botão 🎨 do topo): tema, cor de destaque, densidade, **papel de parede** (cor, gradiente, imagem sua ou **fundos prontos** como grade, pontos, linhas e xadrez) e **quais abas aparecem e em que ordem**. Fica salvo no XLSX e volta do jeito que você deixou ao importar (veja [Personalização](#-personalização))
+- **🕰️ Histórico da carteira**: o botão **Gerar histórico** guarda uma “foto” da carteira (ativo por ativo) numa nova aba do XLSX, e a aba mostra a **evolução do patrimônio** e a **análise de cada ativo** ao longo do tempo (veja [Histórico da carteira](#-histórico-da-carteira))
 - **💡 Recomendações**: nova aba que lê os seus dados e os juros de hoje (Selic e CDI) e sugere onde **reduzir gastos**, **quanto guardar na reserva**, **onde alocar** e quais **riscos** corrigir, com o motivo em números (veja [Recomendações](#-recomendações))
-- **Menu lateral (sidebar)**: as seções (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Extrato, Despesas, Resgates e Notas) ficam num menu à esquerda, com a contagem de itens. Clique em **FYNN CONTROL** ou na **logo** para voltar ao Dashboard. O botão **«** recolhe o menu para só ícones (**»** expande) e a escolha fica salva; em telas médias ele já abre recolhido. Pelo 🎨 **Personalizar** você escolhe quais seções aparecem e a ordem
+- **Menu lateral (sidebar)**: as seções (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Histórico da carteira, Extrato, Despesas, Resgates e Notas) ficam num menu à esquerda, com a contagem de itens. Clique em **FYNN CONTROL** ou na **logo** para voltar ao Dashboard. O botão **«** recolhe o menu para só ícones (**»** expande) e a escolha fica salva; em telas médias ele já abre recolhido. Pelo 🎨 **Personalizar** você escolhe quais seções aparecem e a ordem
 - **Versão para celular**: as abas viram uma barra inferior que **rola para o lado** (com nomes curtos e a aba ativa sempre à vista), tabelas viram cartões e janelas sobem de baixo da tela
 - Abas: **Dashboard**, **Projeção**, **Renda por papel**, **Carteira**, **Extrato**, **Despesas**, **Resgates** e **Notas**
 - Landing page com explicação, modelos para download e **dados de exemplo completos** (veja [Dados de exemplo](#-dados-de-exemplo))
@@ -204,6 +205,24 @@ Guarda o ícone e o logo de cada conta da aba Despesas.
  
 Relatório legível, criado na exportação quando existe alguma categoria ou baixa: uma linha por item, com `MÊS`, `GRUPO`, `ITEM`, `CATEGORIA`, `VALOR`, `STATUS` (`Paga`, `Vencida`, `Vence este mês`, `A vencer` ou `Abatimento`), `DATA_PAGAMENTO`, `FATURA` e `COMPROVANTE` (caminhos dos anexos). Serve para consulta, filtros e tabelas dinâmicas. Ao importar, o app usa essa aba para **preencher a categoria de itens que ainda estão sem categoria** (casando por mês, grupo, item e valor). Para **trocar** uma categoria que já existe, edite as colunas `CATEGORIA_n` da aba `Despesas`.
  
+### Aba `Histórico` (opcional)
+
+Criada pelo botão **Gerar histórico**: uma linha por **ativo** em cada **data** registrada. Pode ser lida e analisada no Excel (tabela dinâmica por `DATA` e `ATIVO`).
+
+| Coluna | Conteúdo |
+|---|---|
+| `DATA` | Data do registro (`AAAA-MM-DD`) |
+| `CHAVE`, `ATIVO` | Identificador do ativo (ex.: `rv\|MXRF11`) e nome para exibição |
+| `PAPEL`, `PRODUTO`, `TIPO_PRODUTO`, `BANCO` | Dados do ativo na carteira |
+| `CLASSE` | `RF` (renda fixa), `RV` (renda variável) ou `PREV` (previdência) |
+| `QTD`, `PRECO`, `PRECO_MEDIO` | Quantidade, preço atual e preço médio (renda variável) |
+| `VLR_APLICADO`, `VLR_ATUAL` | Total aplicado e valor atual |
+| `RENTAB`, `RENTAB_PCT` | Rentabilidade em R$ e em % (formatada como porcentagem no Excel) |
+| `PESO_PCT` | Peso do ativo no patrimônio do registro |
+| `PROV_TOTAL` | Proventos acumulados do ativo |
+
+Dá para preencher linhas à mão: só `DATA`, `CHAVE` e `VLR_ATUAL` são essenciais (o app completa classe e rentabilidade quando faltam).
+
 ### Aba `Preferências` (opcional)
 
 Guarda a personalização do layout (veja [Personalização](#-personalização)) em duas colunas, `CHAVE` e `VALOR`. Ao importar, o app aplica essas preferências; sem a aba, mantém as atuais.
@@ -408,7 +427,7 @@ A aba **Recomendações** analisa os seus dados e mostra, em cartões por priori
 | **Gastos** | Despesas **vencidas** e as que vencem no mês; **déficit** ou taxa de poupança baixa (meta de 20% da renda); **assinaturas** e cobranças fixas pequenas; categoria que **subiu** no último mês; peso dos **gastos supérfluos**; itens **fora da curva**; cobranças **duplicadas**; **parcelas** que comprometem a renda e quando elas terminam |
 | **Reserva e alocação** | **Reserva de emergência** (liquidez diária ÷ despesa mensal, contra a meta do perfil) e excesso parado; **renda variável** acima ou abaixo do alvo; renda fixa **abaixo do CDI** (isentas de IR comparadas já descontando 15%); aplicações no prazo do **IOF** |
 | **Riscos** | **Concentração** em um papel ou produto; valores acima da garantia do **FGC** (R$ 250 mil por CPF por instituição); posições de renda variável com queda de 10% ou mais |
-| **Organização** | Falta de entradas no Extrato; despesas **sem categoria**; carteira **sem atualização** há mais de 30 dias |
+| **Organização** | Falta de entradas no Extrato; despesas **sem categoria**; carteira **sem atualização** há mais de 30 dias; **histórico da carteira** parado há mais de 35 dias |
 | **Insights** | Proventos em relação às despesas; parcelas que liberam dinheiro; PGBL e imposto de renda |
 
 - **Para onde vai a sua sobra:** ordem sugerida para a sobra mensal (regularizar vencidas, completar a reserva, depois equilibrar a carteira segundo o perfil)
@@ -416,6 +435,35 @@ A aba **Recomendações** analisa os seus dados e mostra, em cartões por priori
 - **No PDF:** o relatório completo inclui uma página de **Recomendações** logo depois dos gráficos, com o perfil, os indicadores, o cenário de juros, o plano da sobra e as recomendações ativas (as que você ocultou ficam de fora). O PDF de uma conta ou categoria não leva recomendações
 - **Ocultar:** esconde uma recomendação (e **Mostrar ocultas** a traz de volta). Perfil, categorias supérfluas e ocultas ficam no XLSX (aba `Preferências`)
 - **Limites:** a análise usa só o que você cadastrou. Não considera idade, objetivos, impostos nem o mercado em detalhe e **não é recomendação de investimento personalizada**. As regras estão em `src/recommend.js`
+
+---
+
+## 🕰️ Histórico da carteira
+
+A carteira mostra os valores **de hoje**. O histórico guarda esses valores **ao longo do tempo**, para você ver como o patrimônio e cada ativo evoluíram. Ele fica na aba **Histórico** do XLSX, junto com o resto dos seus dados.
+
+**Como usar**
+
+1. Abra **Histórico da carteira** e clique em **📸 Gerar histórico**
+2. Escolha a **data do registro** (a de hoje já vem preenchida). A janela mostra quantos ativos e qual patrimônio serão guardados
+3. Confirme e **exporte o XLSX** para guardar. Repita de tempos em tempos (por exemplo, no **fim de cada mês**: é o que dá a melhor análise)
+
+Só existe **um registro por data**: gerar de novo na mesma data **substitui** o anterior (a janela avisa). **🗑 Excluir** apaga um registro. A carteira nunca é alterada.
+
+**O que a aba mostra** (com filtro de período: tudo, 12, 6 ou 3 meses)
+
+- **Indicadores:** patrimônio no último registro e a diferença para o anterior; **variação no período**; **aportes x valorização** (quanto do crescimento veio de dinheiro novo e quanto veio de rendimento); rentabilidade acumulada
+- **Evolução do patrimônio:** a área é o valor de cada registro; a linha tracejada é o valor **aplicado** acumulado pelas datas de aplicação da carteira atual, que ajuda a enxergar o rendimento mesmo com poucos registros
+- **Composição por classe:** renda fixa, renda variável e previdência em cada registro (em valor ou em %)
+- **Ativos no último registro:** cada ativo comparado ao registro anterior (variação, aportes, valorização, rentabilidade total e peso), com as etiquetas **novo** e **saiu**. Clique num ativo para analisá-lo
+- **Análise por ativo:** valor atual x aplicado ao longo do tempo, preço, quantidade, rentabilidade e peso, com a tabela de todos os registros dele. Também mostra os ativos que já saíram da carteira
+- **Registros guardados:** a lista de datas, com o total de cada uma
+
+**Boas práticas**
+
+- Atualize os valores da **Carteira** antes de gerar o registro; ele guarda o que estiver lá naquela data
+- Ativos de renda variável são identificados pelo **papel** e os de renda fixa pelo produto: se você renomear um deles, ele passa a aparecer como outro ativo no histórico
+- O exemplo (**Ver dados de exemplo**) já vem com 9 registros, para você explorar a aba
 
 ---
 
@@ -544,6 +592,7 @@ O botão **Ver dados de exemplo** da tela inicial carrega uma carteira fictícia
 - **Extrato (12 meses):** salário, PLR, 13º, aluguel recebido, rendimentos da conta, **proventos** de FIIs e ações (dividendos e JCP), uma categoria criada pelo usuário (*Freelance*) e uma *Venda de Patrimônio*
 - **Despesas:** meses passados, atual e futuros, com grupos dentro de grupos (*Moradia* com Aluguel, Condomínio, Energia e Internet), **categorias por item**, cartão de crédito com 4 **compras parceladas** (uma com pagamento parcial e um estorno), contas com ícone e cor
 - **Situação das despesas:** o exemplo mostra **PAGA**, **VENCIDA**, **VENCE ESSE MÊS** e **A VENCER**, além de uma despesa **paga antecipadamente**
+- **Histórico da carteira:** 9 registros (os fins dos últimos 8 meses e hoje), para a aba **Histórico da carteira** já abrir com evolução
 - **Resgates** e **Notas** de exemplo
 
 Para começar do zero, use **Limpar**; para guardar o exemplo como planilha, use **XLSX**.
@@ -552,7 +601,7 @@ Para começar do zero, use **Limpar**; para guardar o exemplo como planilha, use
 
 ## 🧭 Guia rápido e limpeza de dados
  
-**Guia rápido.** No primeiro acesso, uma janela com 12 passos explica a barra superior e cada aba (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Extrato, Despesas, Resgates e Notas). Navegue com **Próximo/Anterior**, com as setas do teclado ou pelas bolinhas; `Esc` ou **Pular guia** fecha. O texto está em `src/Tour.jsx`.
+**Guia rápido.** No primeiro acesso, uma janela com 12 passos explica a barra superior e cada aba (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Histórico da carteira, Extrato, Despesas, Resgates e Notas). Navegue com **Próximo/Anterior**, com as setas do teclado ou pelas bolinhas; `Esc` ou **Pular guia** fecha. O texto está em `src/Tour.jsx`.
  
 - Ao fechar, o app grava `fynn-tour-v1` no `localStorage` e não mostra o guia sozinho de novo
 - O botão **❓** do topo reabre o guia quando quiser
@@ -593,6 +642,8 @@ Para começar do zero, use **Limpar**; para guardar o exemplo como planilha, use
     ├── pdf.js                     # relatório em PDF (resumo, gráficos e tabelas; completo ou só de uma conta/categoria)
     ├── PdfModal.jsx               # janela Exportar PDF (relatório completo ou uma conta/categoria de despesas)
     ├── fileMeta.js                # arquivo carregado: nome, horários de carga/edição e recarga do disco
+    ├── historico.js               # histórico da carteira: registros por data, totais, comparação entre datas e exemplo
+    ├── HistoricoView.jsx          # aba Histórico da carteira (evolução, composição e análise por ativo)
     ├── recommend.js               # motor das recomendações: regras de gastos, reserva, alocação e riscos, plano da sobra e simulador
     ├── Recomendacoes.jsx          # aba Recomendações (cartões, filtros, plano da sobra e simulador)
     ├── anexos.js                  # pastas de anexos (faturas e comprovantes): caminhos relativos, leitura das pastas e arquivos
@@ -669,6 +720,7 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.11.44` Nova aba Histórico da carteira: botão Gerar histórico grava os ativos por data numa nova aba do XLSX e permite analisar a evolução do patrimônio e de cada ativo
 - [X] `v26.11.43` Resgates: ao filtrar por produto ou busca, o topo mostra a soma do filtro (total, ganhos, perdas e média) e a tabela soma os selecionados
 - [X] `v26.11.42` Anexos: arquivo já anexado deixa de aparecer na busca, no caminho digitado e na outra aba da mesma linha; reconhece caminhos escritos de outro jeito
 - [X] `v26.11.41` PDF: o relatório completo agora inclui as Recomendações (perfil, indicadores, cenário de juros, plano da sobra e recomendações ativas)
