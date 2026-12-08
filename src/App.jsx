@@ -24,7 +24,7 @@ import PdfModal from './PdfModal.jsx'
 import { AnexosProvider } from './Anexos.jsx'
 import Recomendacoes from './Recomendacoes.jsx'
 import HistoricoView from './HistoricoView.jsx'
-import { snapshotCarteira, addSnapshot, removeSnapshot, demoHistorico } from './historico.js'
+import { snapshotCarteira, addSnapshot, removeSnapshot, demoHistorico, normalizeHistoryKeys } from './historico.js'
 import { analyze, PERFIS } from './recommend.js'
 import { VERSION } from './version.js'
 import { EMPTY_META, loadMeta, saveMeta, fmtDT, canPick, pickHandle, readHandle, saveHandle, loadHandle, clearHandle } from './fileMeta.js'
@@ -40,7 +40,7 @@ const KEY = 'fynn-control-v1'
 const load = () => {
   try {
     const d = JSON.parse(localStorage.getItem(KEY)) || {}
-    return { carteira: normalizeGroups((d.carteira || []).map(recalcCart)), extrato: (d.extrato || []).map((r) => ({ ...r, CATEGORIA: r.CATEGORIA || categorize(r) })), categoriasExtrato: d.categoriasExtrato || [], despesas: d.despesas || [], contasDespesas: d.contasDespesas || [], resgates: d.resgates || [], historico: d.historico || [], notas: d.notas || '', notasHtml: d.notasHtml || '' }
+    return { carteira: normalizeGroups((d.carteira || []).map(recalcCart)), extrato: (d.extrato || []).map((r) => ({ ...r, CATEGORIA: r.CATEGORIA || categorize(r) })), categoriasExtrato: d.categoriasExtrato || [], despesas: d.despesas || [], contasDespesas: d.contasDespesas || [], resgates: d.resgates || [], historico: normalizeHistoryKeys(d.historico || []), notas: d.notas || '', notasHtml: d.notasHtml || '' }
   } catch { return { carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], resgates: [], historico: [], notas: '', notasHtml: '' } }
 }
 
@@ -159,6 +159,12 @@ export default function App() {
   }))
   // histórico da carteira: guarda uma "foto" dos ativos na data (um registro por data) ou apaga um registro
   const gerarHistorico = (date) => setData((d) => ({ ...d, historico: addSnapshot(d.historico, snapshotCarteira(d, date), date) }))
+  const importarHistoricoPdfs = async (files) => {
+    const { importHistoricoPdfs } = await import('./historicoPdf.js')
+    const { snapshots, dates, assets } = await importHistoricoPdfs(files)
+    setData((d) => ({ ...d, historico: snapshots.reduce((hist, s) => addSnapshot(hist, s.rows, s.date), normalizeHistoryKeys(d.historico)) }))
+    return { dates, assets }
+  }
   const delHistorico = (date) => setData((d) => ({ ...d, historico: removeSnapshot(d.historico, date) }))
   const addResgate = () => setData((d) => ({ ...d, resgates: [...d.resgates, { DATA_RESGATE: today(), PRODUTO: '', 'RENTABILIDADE ATÉ DATA RESGATE': 0 }] }))
   const addExtrato = () => setData((d) => ({ ...d, extrato: [...d.extrato, { 'DATA DE RECEBIMENTO': today(), 'VALOR DA APLICAÇÃO': 0, CATEGORIA: 'Outros', ORIGEM: '', 'INSTITUIÇÃO': '', 'CNPJ / CPF': '', TIPO: '' }] }))
@@ -345,7 +351,7 @@ export default function App() {
         {tab === 'despesas' && (
           <AnexosProvider rows={data.despesas} hints={{ fatura: prefs.anexosPasta, comprovante: prefs.anexosPastaComprovante }} onFolder={(slot, name) => setPrefs((p) => ({ ...p, [slot === 'comprovante' ? 'anexosPastaComprovante' : 'anexosPasta']: name }))}><DespesasView rows={data.despesas} accounts={data.contasDespesas || []} onAddAccount={addExpenseAccount} onUpdateAccount={updateExpenseAccount} period={period} setPeriod={setPeriod} onUpdate={updDesp} onDelete={delDesp} onMoveItem={moveDespItem} onSaveMonth={saveMonth} onAddRows={addDesp} onAppendRows={appendDesp} /></AnexosProvider>
         )}
-        {tab === 'historico' && <HistoricoView data={data} onGenerate={gerarHistorico} onDelete={delHistorico} onGo={(t) => setTab(t)} />}
+        {tab === 'historico' && <HistoricoView data={data} onGenerate={gerarHistorico} onImportPdfs={importarHistoricoPdfs} onDelete={delHistorico} onGo={(t) => setTab(t)} />}
         {tab === 'resgates' && (
           <ResgatesView rows={data.resgates} period={period} setPeriod={setPeriod} onEdit={edit('resgates')} onDelete={del('resgates')} onAdd={addResgate} />
         )}

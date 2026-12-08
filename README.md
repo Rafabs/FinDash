@@ -719,7 +719,16 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 
 ---
 
+## 🧭 Próximas melhorias (To Do)
+- [ ] Importação de PDFs: mostrar uma prévia com data, quantidade de ativos e patrimônio; pedir confirmação e avisar se o registro daquela data será substituído
+- [ ] Criar testes de regressão para PDFs do modelo atual e antigo, usando dados de exemplo anonimizados e verificando valores, datas e identificação dos ativos
+- [ ] Exibir um aviso se o salvamento automático no navegador falhar e orientar a exportação de uma cópia XLSX
+- [ ] Documentar os formatos de PDF aceitos, como a data do registro é escolhida e a limitação de arquivos sem texto selecionável
+
+---
+
 ## 🗺️ Histórico de atualizações
+- [X] `v26.12.01` Histórico da carteira: importação de vários PDFs do modelo, suporte a relatórios antigos e identificação de títulos repetidos por produto e instituição
 - [X] `v26.11.44` Nova aba Histórico da carteira: botão Gerar histórico grava os ativos por data numa nova aba do XLSX e permite analisar a evolução do patrimônio e de cada ativo
 - [X] `v26.11.43` Resgates: ao filtrar por produto ou busca, o topo mostra a soma do filtro (total, ganhos, perdas e média) e a tabela soma os selecionados
 - [X] `v26.11.42` Anexos: arquivo já anexado deixa de aparecer na busca, no caminho digitado e na outra aba da mesma linha; reconhece caminhos escritos de outro jeito

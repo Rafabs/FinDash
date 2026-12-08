@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ComposedChart, Area, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { brl } from './Dashboard.jsx'
-import { confirmDialog } from './dialog.js'
+import { alertDialog, confirmDialog } from './dialog.js'
 import { buildProducts } from './products.js'
 import { snapshotCarteira, isoDate, datas, totais, ativos, serieAtivo, comparar, aplicadoEm, fimsDeMes, CLASSES } from './historico.js'
 
@@ -15,7 +15,7 @@ const sgn = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '')
 const PERIODOS = [['tudo', 'Tudo'], ['12', '12 meses'], ['6', '6 meses'], ['3', '3 meses']]
 
 // Histórico da carteira: registros ("fotos") guardados na aba Histórico do XLSX, para ver a evolução do total e de cada ativo
-export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
+export default function HistoricoView({ data, onGenerate, onImportPdfs, onDelete, onGo }) {
   const hoje = useMemo(() => new Date(), [])
   const hojeISO = isoDate(hoje)
   const hist = data.historico || []
@@ -23,6 +23,8 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
   const [sel, setSel] = useState('')
   const [emPct, setEmPct] = useState(false)
   const [gerar, setGerar] = useState(null) // data escolhida no modal (null = fechado)
+  const pdfInput = useRef(null)
+  const [importandoPdf, setImportandoPdf] = useState(false)
 
   const todas = useMemo(() => datas(hist), [hist])
   const limite = periodo === 'tudo' ? '' : isoDate(new Date(hoje.getFullYear(), hoje.getMonth() - Number(periodo), hoje.getDate()))
@@ -46,7 +48,17 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
 
   // tabela de ativos: último registro contra o anterior
   const linhas = useMemo(() => (ult ? comparar(histP, ant?.data, ult.data) : []), [histP, ult, ant])
+  const nomesRepetidos = useMemo(() => {
+    const m = new Map()
+    linhas.forEach((l) => m.set(l.ativo, (m.get(l.ativo) || 0) + 1))
+    return m
+  }, [linhas])
   const lista = useMemo(() => ativos(hist), [hist])
+  const nomesRepetidosLista = useMemo(() => {
+    const m = new Map()
+    lista.forEach((a) => m.set(a.ativo, (m.get(a.ativo) || 0) + 1))
+    return m
+  }, [lista])
   const chave = sel && lista.some((a) => a.chave === sel) ? sel : linhas[0]?.chave || lista[0]?.chave || ''
   const serie = useMemo(() => serieAtivo(histP, chave), [histP, chave])
   const a0 = serie[0], a1 = serie.at(-1)
@@ -57,13 +69,27 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
   const valorizacao = variacao != null ? variacao - aportes : null
   const previa = useMemo(() => (gerar ? snapshotCarteira(data, gerar) : []), [data, gerar])
   const previaTotal = previa.reduce((s, r) => s + r.VLR_ATUAL, 0)
+  const importarPdfs = async (e) => {
+    const files = [...(e.target.files || [])]
+    e.target.value = ''
+    if (!files.length) return
+    setImportandoPdf(true)
+    try {
+      const { dates, assets } = await onImportPdfs(files)
+      setPeriodo('tudo')
+      await alertDialog({ title: 'Histórico atualizado', icon: '📄', message: `${dates.length} PDF${dates.length === 1 ? '' : 's'} importado${dates.length === 1 ? '' : 's'} · ${assets} ativo${assets === 1 ? '' : 's'}.`, detail: `Datas: ${[...new Set(dates)].sort().map(dmy).join(', ')}` })
+    } catch (err) {
+      await alertDialog({ title: 'Não foi possível importar o PDF', icon: '⚠️', message: err?.message || 'Confira se o arquivo corresponde ao modelo da carteira e contém texto selecionável.' })
+    } finally { setImportandoPdf(false) }
+  }
+  const botaoPdf = <><input ref={pdfInput} type="file" accept=".pdf,application/pdf" multiple hidden onChange={importarPdfs} /><button type="button" className="sec" onClick={() => pdfInput.current?.click()} disabled={importandoPdf}>{importandoPdf ? 'Lendo PDFs…' : '📄 Anexar PDFs'}</button></>
 
   const excluir = async (d) => {
     if (await confirmDialog({ title: 'Excluir registro', icon: '🗑️', message: `Excluir o registro de ${dmy(d)}?`, detail: 'Só este registro é apagado do histórico; a carteira não muda.', confirmLabel: 'Excluir', danger: true })) onDelete(d)
   }
 
   if (!ents.length && !hist.length) {
-    return <section className="card hist-vazio"><h2>🕰️ Histórico da carteira</h2><p className="muted">Cadastre os investimentos na aba Carteira para poder registrar o histórico.</p><button type="button" onClick={() => onGo('carteira')}>Ir para a Carteira</button></section>
+    return <section className="card hist-vazio"><h2>🕰️ Histórico da carteira</h2><p className="muted">Anexe os PDFs do relatório da carteira para criar registros históricos ou cadastre os investimentos manualmente.</p><div className="hist-acoes">{botaoPdf}<button type="button" className="sec" onClick={() => onGo('carteira')}>Ir para a Carteira</button></div></section>
   }
 
   return <>
@@ -74,6 +100,7 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
         <p>Cada registro guarda uma “foto” da carteira (quantidade, preço, aplicado e valor atual de cada ativo) na aba <b>Histórico</b> do XLSX. Quanto mais registros, melhor a análise por ativo.</p>
       </div>
       <div className="hist-acoes">
+        {botaoPdf}
         <button type="button" onClick={() => setGerar(hojeISO)} disabled={!ents.length}>📸 Gerar histórico</button>
         <div className="chips" role="group" aria-label="Período">{PERIODOS.map(([k, l]) => <button key={k} type="button" className={`chip-btn${periodo === k ? ' on' : ''}`} onClick={() => setPeriodo(k)}>{l}</button>)}</div>
       </div>
@@ -132,9 +159,10 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
           <thead><tr><th>Ativo</th><th>Classe</th><th className="r">Valor atual</th><th className="r">Variação</th><th className="r">Aportes</th><th className="r">Valorização</th><th className="r">Rentab. total</th><th className="r">Peso</th></tr></thead>
           <tbody>{linhas.map((l) => {
             const val = l.delta != null && l.aportes != null ? l.delta - l.aportes : null
+            const detalhe = [l.produto ? `Produto: ${l.produto}` : '', l.banco ? `Instituição: ${l.banco}` : ''].filter(Boolean).join(' · ')
             return (
               <tr key={l.chave} className={`hist-linha${l.chave === chave ? ' sel' : ''}`} onClick={() => setSel(l.chave)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setSel(l.chave) }}>
-                <td><b>{l.ativo}</b>{l.status === 'novo' && <span className="hist-tag novo">novo</span>}{l.status === 'saiu' && <span className="hist-tag saiu">saiu</span>}</td>
+                <td><b>{l.ativo}</b>{l.status === 'novo' && <span className="hist-tag novo">novo</span>}{l.status === 'saiu' && <span className="hist-tag saiu">saiu</span>}{nomesRepetidos.get(l.ativo) > 1 && <small className="muted" style={{ display: 'block', marginTop: 3, fontSize: 10, lineHeight: 1.35, maxWidth: 360, whiteSpace: 'normal' }}>{detalhe || l.chave}</small>}</td>
                 <td>{CLASSES[l.classe] || l.classe}</td>
                 <td className="r">{brl(l.atual)}</td>
                 <td className={`r ${sgn(l.delta)}`}>{l.delta != null ? `${brl(l.delta)} (${pct(l.deltaPct)})` : '—'}</td>
@@ -154,7 +182,7 @@ export default function HistoricoView({ data, onGenerate, onDelete, onGo }) {
         <div className="hist-head">
           <h3>Análise por ativo</h3>
           <select value={chave} onChange={(e) => setSel(e.target.value)} aria-label="Ativo">
-            {Object.entries(CLASSES).map(([k, l]) => { const g = lista.filter((a) => a.classe === k); return g.length ? <optgroup key={k} label={l}>{g.map((a) => <option key={a.chave} value={a.chave}>{a.ativo}{a.ultima < (todas.at(-1) || '') ? ' (saiu)' : ''}</option>)}</optgroup> : null })}
+            {Object.entries(CLASSES).map(([k, l]) => { const g = lista.filter((a) => a.classe === k); return g.length ? <optgroup key={k} label={l}>{g.map((a) => { const detalhe = [a.produto !== a.ativo ? a.produto : '', a.banco].filter(Boolean).join(' · '); const identificador = nomesRepetidosLista.get(a.ativo) > 1 ? ` · ${detalhe || a.chave}` : ''; return <option key={a.chave} value={a.chave}>{a.ativo}{identificador}{a.ultima < (todas.at(-1) || '') ? ' (saiu)' : ''}</option> })}</optgroup> : null })}
           </select>
         </div>
         {serie.length === 0 && <p className="muted">Este ativo não tem registros no período escolhido.</p>}

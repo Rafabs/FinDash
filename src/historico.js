@@ -7,6 +7,7 @@ const n0 = (v) => Number(v) || 0
 const r2 = (v) => Math.round(n0(v) * 100) / 100
 const r6 = (v) => Math.round(n0(v) * 1e6) / 1e6
 const p2 = (v) => String(v).padStart(2, '0')
+const keyNorm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9$ ]+/g, ' ').replace(/\s+/g, ' ').trim()
 export const isoDate = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 const toDate = (s) => new Date(`${String(s).slice(0, 10)}T12:00:00`)
 export const CLASSES = { RF: 'Renda fixa', RV: 'Renda variável', PREV: 'Previdência' }
@@ -28,6 +29,27 @@ const ordena = (l) => [...l].sort((a, b) => String(a.DATA).localeCompare(String(
 export const addSnapshot = (hist, rows, date) => ordena([...(hist || []).filter((r) => r.DATA !== date), ...rows])
 export const removeSnapshot = (hist, date) => (hist || []).filter((r) => r.DATA !== date)
 
+// Migra chaves criadas por versões anteriores do importador de PDFs para as mesmas chaves da Carteira.
+export function normalizeHistoryKeys(hist) {
+  const unique = new Map()
+  for (const row of hist || []) {
+    const old = String(row.CHAVE || '')
+    let CHAVE = old
+    if (old.startsWith('RV:')) CHAVE = `rv|${row.PAPEL || old.slice(3)}`
+    else if (old.startsWith('RF:') || old.startsWith('CC:')) {
+      const parts = old.split(':')
+      const cash = old.startsWith('CC:')
+      const tipo = parts[1], produto = cash ? parts[1] : parts[2], banco = parts.slice(cash ? 2 : 3).join(':')
+      CHAVE = `rf|${[tipo, produto, banco].map(keyNorm).join('|')}`
+    }
+    const legacy = CHAVE !== old
+    const title = row.CLASSE === 'RV' && row.PAPEL ? row.PAPEL : keyNorm(row.TIPO_PRODUTO) !== keyNorm(row.PRODUTO) ? row.TIPO_PRODUTO : row.PRODUTO || row.TIPO_PRODUTO || row.ATIVO
+    const value = legacy ? { ...row, CHAVE, ATIVO: title } : row
+    unique.set(`${row.DATA}|${CHAVE}`, value)
+  }
+  return [...unique.values()].sort((a, b) => String(a.DATA).localeCompare(String(b.DATA)) || String(a.ATIVO).localeCompare(String(b.ATIVO), 'pt-BR'))
+}
+
 export const datas = (hist) => [...new Set((hist || []).map((r) => r.DATA))].sort()
 // totais por data (patrimônio, aplicado e divisão por classe)
 export function totais(hist) {
@@ -44,7 +66,7 @@ export function ativos(hist) {
   const m = new Map()
   ;(hist || []).forEach((r) => {
     const a = m.get(r.CHAVE)
-    if (!a || r.DATA >= a.ultima) m.set(r.CHAVE, { chave: r.CHAVE, ativo: r.ATIVO, classe: r.CLASSE, ultima: r.DATA, valor: n0(r.VLR_ATUAL), n: (a?.n || 0) + 1 })
+    if (!a || r.DATA >= a.ultima) m.set(r.CHAVE, { chave: r.CHAVE, ativo: r.ATIVO, classe: r.CLASSE, tipoProduto: r.TIPO_PRODUTO || '', produto: r.PRODUTO || '', banco: r.BANCO || '', ultima: r.DATA, valor: n0(r.VLR_ATUAL), n: (a?.n || 0) + 1 })
     else a.n += 1
   })
   return [...m.values()].sort((a, b) => b.ultima.localeCompare(a.ultima) || b.valor - a.valor)
@@ -58,7 +80,7 @@ export function comparar(hist, dBase, dFim) {
   new Set([...a.keys(), ...b.keys()]).forEach((k) => {
     const x = a.get(k), y = b.get(k), ref = y || x
     const atual = n0(y?.VLR_ATUAL), antes = n0(x?.VLR_ATUAL), apl = n0(y?.VLR_APLICADO), aplAntes = n0(x?.VLR_APLICADO)
-    out.push({ chave: k, ativo: ref.ATIVO, classe: ref.CLASSE, atual, antes: x ? antes : null, aplicado: apl, delta: x ? atual - antes : null, deltaPct: x && antes ? (atual - antes) / antes : null, aportes: x ? apl - aplAntes : null, rentab: n0(y?.RENTAB), rentPct: n0(y?.RENTAB_PCT), peso: n0(y?.PESO_PCT), status: !x && dBase ? 'novo' : !y ? 'saiu' : '' })
+    out.push({ chave: k, ativo: ref.ATIVO, classe: ref.CLASSE, produto: ref.PRODUTO || '', banco: ref.BANCO || '', atual, antes: x ? antes : null, aplicado: apl, delta: x ? atual - antes : null, deltaPct: x && antes ? (atual - antes) / antes : null, aportes: x ? apl - aplAntes : null, rentab: n0(y?.RENTAB), rentPct: n0(y?.RENTAB_PCT), peso: n0(y?.PESO_PCT), status: !x && dBase ? 'novo' : !y ? 'saiu' : '' })
   })
   return out.sort((p, q) => q.atual - p.atual || q.antes - p.antes)
 }
