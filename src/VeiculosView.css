@@ -1,0 +1,24 @@
+.vehicle-head,.vehicle-title{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.vehicle-head h2,.vehicle-title h2{margin:0 0 6px}
+.vehicle-layout{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);gap:16px}
+.vehicle-list{align-self:start}
+.vehicle-choice{width:100%;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;text-align:left;padding:10px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+.vehicle-choice:hover,.vehicle-choice.on{background:color-mix(in srgb,var(--ac) 12%,var(--card))}
+.vehicle-choice small{color:var(--mut)}
+.vehicle-editor label{display:grid;gap:6px;margin:12px 0}
+.vehicle-editor h4{margin:18px 0 4px}
+.vehicle-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0}
+.vehicle-groups label{display:flex;align-items:center;gap:8px;margin:0;padding:8px;border:1px solid var(--bd);border-radius:8px}
+.vehicle-groups input{accent-color:var(--ac)}
+.vehicle-summary{display:grid;gap:8px}
+.vehicle-summary>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.vehicle-table-card .table-scroll{overflow:auto}
+.vehicle-table-card table{width:100%;border-collapse:collapse}
+.vehicle-table-card th,.vehicle-table-card td{padding:9px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+.vehicle-table-card tfoot th{border-top:2px solid var(--bd);border-bottom:0}
+.vehicle-content>.cards{margin-top:12px}
+.vehicle-km-input{width:100px;min-width:88px}
+.vehicle-km-input:disabled{opacity:.8;cursor:not-allowed}
+.vehicle-table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.vehicle-table-head h3{margin:0}
+@media(max-width:760px){.vehicle-layout{grid-template-columns:1fr}.vehicle-list{order:0}.vehicle-content{min-width:0}.vehicle-head,.vehicle-title{align-items:center}.vehicle-table-card .table-scroll{margin:0 -8px}}

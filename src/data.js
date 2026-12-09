@@ -286,10 +286,15 @@ function toDespesas(ws) {
     const match = String(header || '').trim().match(/^COMPROVANTE[_ ]?(\d+)$/i)
     if (match) compColumns.set(Number(match[1]), column)
   })
+  const kmColumns = new Map()
+  aoa[0].forEach((header, column) => {
+    const match = String(header || '').trim().match(/^KM[_ ]?(\d+)$/i)
+    if (match) kmColumns.set(Number(match[1]), column)
+  })
   const paiCol = aoa[0].indexOf('GRUPO_PAI')
   const faturaCol = aoa[0].findIndex((h) => String(h || '').trim().toUpperCase() === 'FATURA') // caminhos da fatura da linha (relativos à pasta de anexos)
   const comprovanteCol = aoa[0].findIndex((h) => String(h || '').trim().toUpperCase() === 'COMPROVANTE') // comprovante único da linha
-  const itemColumnsEnd = Math.min(aoa[0].length, ...parcelColumns.values(), ...payColumns.values(), ...catColumns.values(), ...compColumns.values(), ...(paiCol >= 0 ? [paiCol] : []), ...(faturaCol >= 0 ? [faturaCol] : []), ...(comprovanteCol >= 0 ? [comprovanteCol] : []))
+  const itemColumnsEnd = Math.min(aoa[0].length, ...parcelColumns.values(), ...payColumns.values(), ...catColumns.values(), ...compColumns.values(), ...kmColumns.values(), ...(paiCol >= 0 ? [paiCol] : []), ...(faturaCol >= 0 ? [faturaCol] : []), ...(comprovanteCol >= 0 ? [comprovanteCol] : []))
   const out = []
   aoa.slice(1).forEach((row) => {
     const data = iso(row[0]), tipo = String(row[2] ?? '').trim()
@@ -300,6 +305,9 @@ function toDespesas(ws) {
       const v = row[k + 1]
       if (v === null || v === undefined || v === '' || isNaN(Number(v))) continue // linhas "vazias" do mês futuro são ignoradas
       const item = { NOME: String(row[k] ?? '').trim(), VALOR: round2(v) }
+      const kmColumn = kmColumns.get((k - 3) / 2 + 1)
+      const km = kmColumn == null ? null : row[kmColumn]
+      if (km !== null && km !== undefined && km !== '' && Number.isFinite(Number(km)) && Number(km) >= 0) item.KM = Number(km)
       const catColumn = catColumns.get((k - 3) / 2 + 1)
       const categoria = catColumn == null ? '' : String(row[catColumn] ?? '').trim()
       if (categoria) item.CATEGORIA = categoria.slice(0, 60)
@@ -369,6 +377,8 @@ function despSheet(rows, includeParcelMetadata = false) {
   if (withPay) for (let k = 1; k <= maxN; k++) head.push(`PAGAMENTO_${k}`)
   const withItemCat = rows.some((r) => r.ITENS.some((i) => i.CATEGORIA))
   if (withItemCat) for (let k = 1; k <= maxN; k++) head.push(`CATEGORIA_${k}`)
+  const withKm = includeParcelMetadata && rows.some((r) => r.ITENS.some((i) => i.KM !== null && i.KM !== undefined && i.KM !== ''))
+  if (withKm) for (let k = 1; k <= maxN; k++) head.push(`KM_${k}`)
   const withParent = rows.some((r) => r.PAI)
   if (withParent) head.push('GRUPO_PAI')
   const withFatura = rows.some((r) => r.FATURAS?.length)
@@ -381,6 +391,7 @@ function despSheet(rows, includeParcelMetadata = false) {
     ...(includeParcelMetadata ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.PARCELAMENTO ? JSON.stringify(r.ITENS[k].PARCELAMENTO) : null) : []),
     ...(withPay ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.PAGAMENTO ? JSON.stringify(r.ITENS[k].PAGAMENTO) : null) : []),
     ...(withItemCat ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.CATEGORIA || null) : []),
+    ...(withKm ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.KM ?? null) : []),
     ...(withParent ? [r.PAI || null] : []),
     ...(withFatura ? [joinPaths(r.FATURAS) || null] : []),
     ...(withComprov ? [joinPaths(rowComprovantes(r)) || null] : []),
@@ -391,6 +402,7 @@ function despSheet(rows, includeParcelMetadata = false) {
     ...Array.from({ length: maxN }, () => ({ hidden: true })),
     ...(withPay ? Array.from({ length: maxN }, () => ({ hidden: true })) : []),
     ...(withItemCat ? Array.from({ length: maxN }, () => ({})) : []),
+    ...(withKm ? Array.from({ length: maxN }, () => ({})) : []),
     ...(withParent ? [{}] : []),
     ...(withFatura ? [{ wch: 40 }] : []),
     ...(withComprov ? [{ wch: 40 }] : []),
@@ -444,6 +456,14 @@ export async function importFile(file) {
   if (accountsSheet) out.contasDespesas = XLSX.utils.sheet_to_json(accountsSheet, { defval: '' })
     .map((r) => ({ name: String(r.NOME || '').trim(), icon: String(r.ICONE || '🧾').trim() || '🧾', logo: String(r.LOGO || ''), ...(String(r.COR || '').trim() ? { color: String(r.COR).trim() } : {}) }))
     .filter((r) => r.name)
+  const vehiclesSheet = wb.Sheets['Veículos']
+  if (vehiclesSheet) out.veiculos = XLSX.utils.sheet_to_json(vehiclesSheet, { defval: '' })
+    .map((r) => {
+      let categorias = []
+      try { categorias = JSON.parse(String(r.CATEGORIAS || '[]')) } catch {}
+      return { nome: String(r.VEICULO || '').trim(), grupos: String(r.GRUPOS || '').split('|').map((x) => x.trim()).filter(Boolean), categorias: Array.isArray(categorias) ? categorias.filter((c) => c && typeof c.grupo === 'string' && typeof c.nome === 'string') : [] }
+    })
+    .filter((r) => r.nome)
   const rs = wb.Sheets[SHEETS.resgates.name] || (wb.SheetNames[3] ? wb.Sheets[wb.SheetNames[3]] : null)
   if (rs && hasHdr(rs, 'DATA_RESGATE')) out.resgates = toRows(rs, RES)
   const histSheet = wb.Sheets['Histórico']
@@ -476,6 +496,7 @@ export function exportXlsx(data) {
     XLSX.utils.book_append_sheet(wb, sheetOf(data[k], SHEETS[k].cols), SHEETS[k].name)
   if (data.despesas?.length) XLSX.utils.book_append_sheet(wb, despSheet(data.despesas, true), SHEETS.despesas.name)
   if (data.contasDespesas?.length) XLSX.utils.book_append_sheet(wb, sheetOf(data.contasDespesas.map((a) => ({ NOME: a.name, ICONE: a.icon || '🧾', LOGO: a.logo || '', COR: a.color || '' })), [['NOME'], ['ICONE'], ['LOGO'], ['COR']]), 'Contas de despesas')
+  if (data.veiculos?.length) XLSX.utils.book_append_sheet(wb, sheetOf(data.veiculos.map((v) => ({ VEICULO: v.nome, GRUPOS: (v.grupos || []).join(' | '), CATEGORIAS: JSON.stringify(v.categorias || []) })), [['VEICULO'], ['GRUPOS'], ['CATEGORIAS']]), 'Veículos')
   if (data.resgates?.length) XLSX.utils.book_append_sheet(wb, sheetOf(data.resgates, RES), SHEETS.resgates.name)
   const noteSheet = XLSX.utils.aoa_to_sheet([
     ['NOTAS', NOTES_FORMAT_MARKER],

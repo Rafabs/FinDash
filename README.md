@@ -21,9 +21,9 @@ Você importa a sua planilha (`.xlsx` ou `.csv`), edita os dados direto na tela,
 - **🎨 Personalização do layout** (botão 🎨 do topo): tema, cor de destaque, densidade, **papel de parede** (cor, gradiente, imagem sua ou **fundos prontos** como grade, pontos, linhas e xadrez) e **quais abas aparecem e em que ordem**. Fica salvo no XLSX e volta do jeito que você deixou ao importar (veja [Personalização](#-personalização))
 - **🕰️ Histórico da carteira**: o botão **Gerar histórico** guarda uma “foto” da carteira (ativo por ativo) numa nova aba do XLSX, e a aba mostra a **evolução do patrimônio** e a **análise de cada ativo** ao longo do tempo (veja [Histórico da carteira](#-histórico-da-carteira))
 - **💡 Recomendações**: nova aba que lê os seus dados e os juros de hoje (Selic e CDI) e sugere onde **reduzir gastos**, **quanto guardar na reserva**, **onde alocar** e quais **riscos** corrigir, com o motivo em números (veja [Recomendações](#-recomendações))
-- **Menu lateral (sidebar)**: as seções (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Histórico da carteira, Extrato, Despesas, Resgates e Notas) ficam num menu à esquerda, com a contagem de itens. Clique em **FYNN CONTROL** ou na **logo** para voltar ao Dashboard. O botão **«** recolhe o menu para só ícones (**»** expande) e a escolha fica salva; em telas médias ele já abre recolhido. Pelo 🎨 **Personalizar** você escolhe quais seções aparecem e a ordem
+- **Menu lateral (sidebar)**: as seções (Dashboard, Projeção, Renda por papel, Recomendações, Carteira, Histórico da carteira, Extrato, Despesas, Veículos, Resgates e Notas) ficam num menu à esquerda, com a contagem de itens. Clique em **FYNN CONTROL** ou na **logo** para voltar ao Dashboard. O botão **«** recolhe o menu para só ícones (**»** expande) e a escolha fica salva; em telas médias ele já abre recolhido. Pelo 🎨 **Personalizar** você escolhe quais seções aparecem e a ordem
 - **Versão para celular**: as abas viram uma barra inferior que **rola para o lado** (com nomes curtos e a aba ativa sempre à vista), tabelas viram cartões e janelas sobem de baixo da tela
-- Abas: **Dashboard**, **Projeção**, **Renda por papel**, **Carteira**, **Extrato**, **Despesas**, **Resgates** e **Notas**
+- Abas: **Dashboard**, **Projeção**, **Renda por papel**, **Carteira**, **Extrato**, **Despesas**, **Veículos**, **Resgates** e **Notas**
 - Landing page com explicação, modelos para download e **dados de exemplo completos** (veja [Dados de exemplo](#-dados-de-exemplo))
 - **Guia rápido** no primeiro acesso, explicando cada aba para quem está começando; o botão **❓** do topo abre o guia de novo (veja [Guia rápido e limpeza de dados](#-guia-rápido-e-limpeza-de-dados))
 - Dados salvos automaticamente no navegador
@@ -79,6 +79,11 @@ Você importa a sua planilha (`.xlsx` ou `.csv`), edita os dados direto na tela,
 - Lista, **matriz mensal** (grupo × mês) e filtros, com o total do que foi filtrado e o percentual de cada categoria. A lista se ajusta à largura da tela, sem barra de rolagem horizontal
 - Assistente **📅 Lançar mês**: sugere as contas recorrentes dos últimos 3 meses, mostra o valor anterior como referência e permite copiar os últimos valores
 - **📋 Colar despesas** (ou `Ctrl+V` na aba): cole vários registros de uma vez; o app entende texto em blocos (`grupo:` / `despesa dentro do grupo:` / `valor:` / `pago em:`), tabelas do Excel e linhas livres (veja [Colar despesas](#-colar-despesas))
+**Veículos**
+- Cadastre vários veículos e vincule grupos/contas inteiros ou categorias dos itens dentro de cada grupo (ex.: Combustível e Manutenção dentro do Cartão de crédito); cada grupo ou categoria pode pertencer a um veículo
+- Acompanhe os valores lançados, pagos e pendentes, a composição por grupo e cada despesa, no mês selecionado ou em todo o histórico
+- Registre a quilometragem em cada lançamento do veículo; o campo começa travado e só libera pelo botão **Editar Km**. O Km aparece só nesta aba e é preservado no XLSX
+- Os vínculos de grupos e categorias são salvos no navegador e na aba opcional `Veículos` do XLSX exportado
 **Dashboard**
 - Patrimônio, alocação e patrimônio por banco
 - **CDI anualizado** e **meta Selic** (Banco Central), com a data de referência; sem internet, mostra o último valor salvo
@@ -662,6 +667,7 @@ Para começar do zero, use **Limpar**; para guardar o exemplo como planilha, use
     ├── PasteDespesas.jsx          # colagem interativa de despesas
     ├── ProductSearch.jsx          # busca e detalhe de produtos
     ├── DespesasView.jsx           # aba Despesas (lista, matriz mensal, grupos, categorias, contas, baixa)
+    ├── VeiculosView.jsx           # aba Veículos (despesas por veículo e grupo vinculado)
     ├── Projecao.jsx               # aba Projeção (fluxo de caixa e patrimônio)
     ├── dialog.js                  # confirmDialog() e alertDialog(): janelas do app no lugar de confirm()/alert()
     ├── DialogHost.jsx             # desenha as janelas de confirmação e aviso (montado uma vez no App)
@@ -689,7 +695,7 @@ Para começar do zero, use **Limpar**; para guardar o exemplo como planilha, use
 - Os dados ficam no `localStorage` do navegador. **Limpar o cache apaga tudo**, então exporte um `.xlsx` de vez em quando como backup.
 - O botão **Limpar** apaga os dados salvos e volta para a tela inicial.
 - A **personalização do layout** também vai no XLSX (aba `Preferências`) e é restaurada ao importar.
-- **CSV** exporta a aba atual. **XLSX** exporta as abas de dados, `Notas` e `Preferências` (com a baixa das despesas) no mesmo formato de entrada, então pode ser reimportado.
+- **CSV** exporta a aba atual. **XLSX** exporta as abas de dados, `Notas`, `Preferências` e, quando houver veículos, `Veículos` (com grupos associados) no mesmo formato de entrada, então pode ser reimportado.
 - **PDF** pode ser completo ou só de uma conta/categoria de despesas (janela ao clicar em **PDF**). O completo traz o resumo, os gráficos, as **Recomendações** (página logo depois dos gráficos) e as tabelas, com a **Projeção na última página** e **linha de totais** no fim de cada uma (Carteira, Extrato, Despesas, composição por grupo e Resgates). Na lista de despesas há o **Total geral** (previsto, pago e pendente) e, havendo meses futuros, a linha **Até o mês atual**. Extrato, despesas e resgates saem apenas com o **período filtrado**, para o relatório não ficar enorme.
 ---
  
@@ -724,10 +730,12 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 - [ ] Criar testes de regressão para PDFs do modelo atual e antigo, usando dados de exemplo anonimizados e verificando valores, datas e identificação dos ativos
 - [ ] Exibir um aviso se o salvamento automático no navegador falhar e orientar a exportação de uma cópia XLSX
 - [ ] Documentar os formatos de PDF aceitos, como a data do registro é escolhida e a limitação de arquivos sem texto selecionável
+- [ ] No dash, exibir o valor de entrada (proveniente de extrato)
 
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.12.02` Nova aba Veículos: vincula grupos ou categorias de despesas a veículos e mostra histórico, valores pagos e pendentes
 - [X] `v26.12.01` Histórico da carteira: importação de vários PDFs do modelo, suporte a relatórios antigos e identificação de títulos repetidos por produto e instituição
 - [X] `v26.11.44` Nova aba Histórico da carteira: botão Gerar histórico grava os ativos por data numa nova aba do XLSX e permite analisar a evolução do patrimônio e de cada ativo
 - [X] `v26.11.43` Resgates: ao filtrar por produto ou busca, o topo mostra a soma do filtro (total, ganhos, perdas e média) e a tabela soma os selecionados
