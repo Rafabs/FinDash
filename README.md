@@ -82,7 +82,7 @@ Você importa a sua planilha (`.xlsx` ou `.csv`), edita os dados direto na tela,
 **Veículos**
 - Cadastre vários veículos e vincule grupos/contas inteiros ou categorias dos itens dentro de cada grupo (ex.: Combustível e Manutenção dentro do Cartão de crédito); cada grupo ou categoria pode pertencer a um veículo
 - Acompanhe os valores lançados, pagos e pendentes, a composição por grupo e cada despesa, no mês selecionado ou em todo o histórico
-- Registre a quilometragem em cada lançamento do veículo; o campo começa travado e só libera pelo botão **Editar Km**. O Km aparece só nesta aba e é preservado no XLSX
+- Registre a quilometragem e uma observação em cada lançamento do veículo; os campos começam travados e só liberam pelo botão de edição. Km e observação aparecem só nesta aba e são preservados no XLSX
 - Os vínculos de grupos e categorias são salvos no navegador e na aba opcional `Veículos` do XLSX exportado
 **Dashboard**
 - Patrimônio, alocação e patrimônio por banco
@@ -735,6 +735,9 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.12.05` Aba Veículos: coluna de observação por lançamento, bloqueada por padrão e exibida somente nesta aba
+- [X] `v26.12.04` Aba Veículos: quilometragem bloqueada por padrão, com edição explícita e sem alteração pelo scroll
+- [X] `v26.12.03` Aba Veículos: campo de quilometragem por lançamento, preservado no XLSX e exibido somente nesta aba
 - [X] `v26.12.02` Nova aba Veículos: vincula grupos ou categorias de despesas a veículos e mostra histórico, valores pagos e pendentes
 - [X] `v26.12.01` Histórico da carteira: importação de vários PDFs do modelo, suporte a relatórios antigos e identificação de títulos repetidos por produto e instituição
 - [X] `v26.11.44` Nova aba Histórico da carteira: botão Gerar histórico grava os ativos por data numa nova aba do XLSX e permite analisar a evolução do patrimônio e de cada ativo

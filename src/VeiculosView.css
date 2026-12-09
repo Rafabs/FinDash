@@ -18,6 +18,7 @@
 .vehicle-table-card tfoot th{border-top:2px solid var(--bd);border-bottom:0}
 .vehicle-content>.cards{margin-top:12px}
 .vehicle-km-input{width:100px;min-width:88px}
+.vehicle-observation-input{width:190px;min-width:160px}
 .vehicle-km-input:disabled{opacity:.8;cursor:not-allowed}
 .vehicle-table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .vehicle-table-head h3{margin:0}

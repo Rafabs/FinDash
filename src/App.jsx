@@ -127,7 +127,7 @@ export default function App() {
     exportPdf({ ...data, carteira: carteiraView, extrato: extP, despesas: despesasPdf, despesasFuturas: despFuturas, resgates: resP, projectionData: { carteira: data.carteira, extrato: data.extrato, despesas: data.despesas, resgates: data.resgates } }, indicadoresResumo, label, { cdi, selic, recomendacoes: { perfilLabel: PERFIS[analysis.perfil]?.label, metrics: analysis.metrics, plano: analysis.plano, contexto: analysis.contexto, recs: analysis.recs.filter((r) => !(prefs.recoOcultas || []).includes(r.id)) } })
   }
   const updDesp = (i, patch) => setData((d) => ({ ...d, despesas: d.despesas.map((r, j) => (j === i ? { ...r, ...patch } : r)) }))
-  const updVehicleKm = (rowIndex, itemIndex, km) => setData((d) => ({ ...d, despesas: d.despesas.map((r, ri) => ri !== rowIndex ? r : { ...r, ITENS: r.ITENS.map((it, ii) => ii !== itemIndex ? it : { ...it, KM: km }) }) }))
+  const updVehicleItem = (rowIndex, itemIndex, patch) => setData((d) => ({ ...d, despesas: d.despesas.map((r, ri) => ri !== rowIndex ? r : { ...r, ITENS: r.ITENS.map((it, ii) => ii !== itemIndex ? it : { ...it, ...patch }) }) }))
   const delDesp = (i) => setData((d) => ({ ...d, despesas: d.despesas.filter((_, j) => j !== i) }))
   const moveDespItem = (fromRow, itemIndex, toRow) => setData((d) => {
     const despesas = moveExpenseItem(d.despesas, fromRow, itemIndex, toRow)
@@ -351,7 +351,7 @@ export default function App() {
         {tab === 'extrato' && (<>
           <ExtratoView resgates={data.resgates} rows={data.extrato} categories={data.categoriasExtrato || []} onAddCategory={addExtratoCategory} onManageCategories={() => setCatManager(true)} period={period} setPeriod={setPeriod} onEdit={edit('extrato')} onDelete={del('extrato')} onAdd={addExtrato} onPaste={() => setPaste('')} />
         </>)}
-        {tab === 'veiculos' && <VeiculosView rows={data.despesas} vehicles={data.veiculos || []} onSave={saveVehicles} onUpdateKm={updVehicleKm} />}
+        {tab === 'veiculos' && <VeiculosView rows={data.despesas} vehicles={data.veiculos || []} onSave={saveVehicles} onUpdateItem={updVehicleItem} />}
         {tab === 'despesas' && (
           <AnexosProvider rows={data.despesas} hints={{ fatura: prefs.anexosPasta, comprovante: prefs.anexosPastaComprovante }} onFolder={(slot, name) => setPrefs((p) => ({ ...p, [slot === 'comprovante' ? 'anexosPastaComprovante' : 'anexosPasta']: name }))}><DespesasView rows={data.despesas} accounts={data.contasDespesas || []} onAddAccount={addExpenseAccount} onUpdateAccount={updateExpenseAccount} period={period} setPeriod={setPeriod} onUpdate={updDesp} onDelete={delDesp} onMoveItem={moveDespItem} onSaveMonth={saveMonth} onAddRows={addDesp} onAppendRows={appendDesp} /></AnexosProvider>
         )}

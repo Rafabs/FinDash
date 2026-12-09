@@ -291,10 +291,15 @@ function toDespesas(ws) {
     const match = String(header || '').trim().match(/^KM[_ ]?(\d+)$/i)
     if (match) kmColumns.set(Number(match[1]), column)
   })
+  const observationColumns = new Map()
+  aoa[0].forEach((header, column) => {
+    const match = String(header || '').trim().match(/^OBSERVACAO[_ ]?(\d+)$/i)
+    if (match) observationColumns.set(Number(match[1]), column)
+  })
   const paiCol = aoa[0].indexOf('GRUPO_PAI')
   const faturaCol = aoa[0].findIndex((h) => String(h || '').trim().toUpperCase() === 'FATURA') // caminhos da fatura da linha (relativos à pasta de anexos)
   const comprovanteCol = aoa[0].findIndex((h) => String(h || '').trim().toUpperCase() === 'COMPROVANTE') // comprovante único da linha
-  const itemColumnsEnd = Math.min(aoa[0].length, ...parcelColumns.values(), ...payColumns.values(), ...catColumns.values(), ...compColumns.values(), ...kmColumns.values(), ...(paiCol >= 0 ? [paiCol] : []), ...(faturaCol >= 0 ? [faturaCol] : []), ...(comprovanteCol >= 0 ? [comprovanteCol] : []))
+  const itemColumnsEnd = Math.min(aoa[0].length, ...parcelColumns.values(), ...payColumns.values(), ...catColumns.values(), ...compColumns.values(), ...kmColumns.values(), ...observationColumns.values(), ...(paiCol >= 0 ? [paiCol] : []), ...(faturaCol >= 0 ? [faturaCol] : []), ...(comprovanteCol >= 0 ? [comprovanteCol] : []))
   const out = []
   aoa.slice(1).forEach((row) => {
     const data = iso(row[0]), tipo = String(row[2] ?? '').trim()
@@ -308,6 +313,9 @@ function toDespesas(ws) {
       const kmColumn = kmColumns.get((k - 3) / 2 + 1)
       const km = kmColumn == null ? null : row[kmColumn]
       if (km !== null && km !== undefined && km !== '' && Number.isFinite(Number(km)) && Number(km) >= 0) item.KM = Number(km)
+      const observationColumn = observationColumns.get((k - 3) / 2 + 1)
+      const observation = observationColumn == null ? '' : String(row[observationColumn] ?? '').trim()
+      if (observation) item.OBSERVACAO = observation.slice(0, 500)
       const catColumn = catColumns.get((k - 3) / 2 + 1)
       const categoria = catColumn == null ? '' : String(row[catColumn] ?? '').trim()
       if (categoria) item.CATEGORIA = categoria.slice(0, 60)
@@ -379,6 +387,8 @@ function despSheet(rows, includeParcelMetadata = false) {
   if (withItemCat) for (let k = 1; k <= maxN; k++) head.push(`CATEGORIA_${k}`)
   const withKm = includeParcelMetadata && rows.some((r) => r.ITENS.some((i) => i.KM !== null && i.KM !== undefined && i.KM !== ''))
   if (withKm) for (let k = 1; k <= maxN; k++) head.push(`KM_${k}`)
+  const withObservation = includeParcelMetadata && rows.some((r) => r.ITENS.some((i) => String(i.OBSERVACAO || '').trim()))
+  if (withObservation) for (let k = 1; k <= maxN; k++) head.push(`OBSERVACAO_${k}`)
   const withParent = rows.some((r) => r.PAI)
   if (withParent) head.push('GRUPO_PAI')
   const withFatura = rows.some((r) => r.FATURAS?.length)
@@ -392,6 +402,7 @@ function despSheet(rows, includeParcelMetadata = false) {
     ...(withPay ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.PAGAMENTO ? JSON.stringify(r.ITENS[k].PAGAMENTO) : null) : []),
     ...(withItemCat ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.CATEGORIA || null) : []),
     ...(withKm ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.KM ?? null) : []),
+    ...(withObservation ? Array.from({ length: maxN }, (_, k) => r.ITENS[k]?.OBSERVACAO || null) : []),
     ...(withParent ? [r.PAI || null] : []),
     ...(withFatura ? [joinPaths(r.FATURAS) || null] : []),
     ...(withComprov ? [joinPaths(rowComprovantes(r)) || null] : []),
@@ -403,6 +414,7 @@ function despSheet(rows, includeParcelMetadata = false) {
     ...(withPay ? Array.from({ length: maxN }, () => ({ hidden: true })) : []),
     ...(withItemCat ? Array.from({ length: maxN }, () => ({})) : []),
     ...(withKm ? Array.from({ length: maxN }, () => ({})) : []),
+    ...(withObservation ? Array.from({ length: maxN }, () => ({ wch: 32 })) : []),
     ...(withParent ? [{}] : []),
     ...(withFatura ? [{ wch: 40 }] : []),
     ...(withComprov ? [{ wch: 40 }] : []),
