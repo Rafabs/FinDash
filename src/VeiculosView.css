@@ -13,8 +13,10 @@
 .vehicle-summary{display:grid;gap:8px}
 .vehicle-summary>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .vehicle-table-card .table-scroll{overflow:auto}
-.vehicle-table-card table{width:100%;border-collapse:collapse}
-.vehicle-table-card th,.vehicle-table-card td{padding:9px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+.vehicle-table-card table{width:max-content;table-layout:fixed;border-collapse:collapse}
+.vehicle-table-card th,.vehicle-table-card td{position:relative;overflow:hidden;padding:9px;text-align:left;text-overflow:ellipsis;border-bottom:1px solid var(--bd);white-space:nowrap}
+.vehicle-col-fit{position:absolute;top:0;right:-3px;bottom:0;width:9px;padding:0;border:0;border-radius:0;background:transparent;cursor:col-resize;z-index:1}
+.vehicle-col-fit:hover,.vehicle-col-fit:focus-visible{border-right:2px solid var(--ac);outline:0}
 .vehicle-table-card tfoot th{border-top:2px solid var(--bd);border-bottom:0}
 .vehicle-content>.cards{margin-top:12px}
 .vehicle-km-input{width:100px;min-width:88px}
@@ -22,4 +24,5 @@
 .vehicle-km-input:disabled{opacity:.8;cursor:not-allowed}
 .vehicle-table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .vehicle-table-head h3{margin:0}
-@media(max-width:760px){.vehicle-layout{grid-template-columns:1fr}.vehicle-list{order:0}.vehicle-content{min-width:0}.vehicle-head,.vehicle-title{align-items:center}.vehicle-table-card .table-scroll{margin:0 -8px}}
+.vehicle-table-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.vehicle-layout{grid-template-columns:1fr}.vehicle-list{order:0}.vehicle-content{min-width:0}.vehicle-head,.vehicle-title{align-items:center}.vehicle-table-head{align-items:flex-start;flex-direction:column}.vehicle-table-card .table-scroll{margin:0 -8px}}

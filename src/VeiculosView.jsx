@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { itemPaid } from './data.js'
 import { nowYM } from './period.js'
 import './VeiculosView.css'
@@ -14,6 +14,9 @@ export default function VeiculosView({ rows = [], vehicles = [], onSave, onUpdat
   const [categories, setCategories] = useState([])
   const [month, setMonth] = useState('')
   const [kmEditing, setKmEditing] = useState(false)
+  const [columnWidths, setColumnWidths] = useState([])
+  const tableRef = useRef(null)
+  const headers = ['Mês', 'Grupo', 'Categoria', 'Despesa', 'Km', 'Observação', 'Valor', 'Pago', 'Pendente']
   const groupNames = useMemo(() => [...new Set(rows.map((r) => String(r.TIPO_CONTA || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [rows])
   const vehicle = vehicles.find((v) => v.nome === selected)
   const currentMonth = nowYM()
@@ -39,6 +42,24 @@ export default function VeiculosView({ rows = [], vehicles = [], onSave, onUpdat
   const paid = entries.reduce((s, e) => s + Math.min(Math.max(e.paid, 0), Math.max(e.value, 0)), 0)
   const pending = entries.reduce((s, e) => s + Math.max(0, e.value - e.paid), 0)
   const groupsSummary = [...new Set(entries.map((e) => e.group))].map((group) => ({ group, total: entries.filter((e) => e.group === group).reduce((s, e) => s + e.value, 0) })).sort((a, b) => b.total - a.total)
+  const fitColumn = (index) => {
+    const table = tableRef.current
+    if (!table) return
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')
+    let width = 54
+    table.querySelectorAll('thead tr, tbody tr').forEach((row) => {
+      const cell = row.cells?.[index]
+      if (!cell) return
+      const style = getComputedStyle(cell)
+      ctx.font = style.font
+      const text = ctx.measureText(cell.textContent.trim()).width
+      const input = cell.querySelector('input')
+      const inputWidth = input ? ctx.measureText(input.value || '').width + 34 : 0
+      width = Math.max(width, text + inputWidth + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 16)
+    })
+    setColumnWidths((old) => { const next = [...old]; next[index] = Math.min(520, Math.ceil(width)); return next })
+  }
+  const fitAllColumns = () => headers.forEach((_, index) => fitColumn(index))
   const selectVehicle = (v) => { setSelected(v.nome); setName(v.nome); setGroups(v.grupos || []); setCategories(v.categorias || []); setEditing(false); setKmEditing(false) }
   const startNew = () => { setSelected(''); setName(''); setGroups([]); setCategories([]); setEditing(true); setKmEditing(false) }
   const save = () => {
@@ -65,7 +86,7 @@ export default function VeiculosView({ rows = [], vehicles = [], onSave, onUpdat
           <div className="toolbar"><label>Período<select className="cell" value={month} onChange={(e) => setMonth(e.target.value)}><option value="">Todo o histórico</option>{[...new Set(rows.map((r) => String(r.DATA).slice(0, 7)))].sort().reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></label></div>
           <div className="cards"><div className="card kpi"><span className="ic">💸</span><small>Total lançado</small><b>{brl(total)}</b><small>{entries.length} itens no {month ? monthLabel(month) : 'histórico'}</small></div><div className="card kpi"><span className="ic">✅</span><small>Pago</small><b className="pos">{brl(paid)}</b></div><div className="card kpi"><span className="ic">⏳</span><small>Pendente</small><b>{brl(pending)}</b></div></div>
           <div className="card"><h3>Por grupo</h3>{groupsSummary.length ? <div className="vehicle-summary">{groupsSummary.map((g) => <div key={g.group}><span>{g.group}</span><b>{brl(g.total)}</b></div>)}</div> : <p className="muted">Nenhuma despesa nos grupos vinculados.</p>}</div>
-          <div className="card vehicle-table-card"><div className="vehicle-table-head"><h3>Lançamentos</h3><button type="button" className="sec sm" onClick={() => setKmEditing((v) => !v)}>{kmEditing ? '🔓 Concluir edição' : '🔒 Editar Km e observações'}</button></div><div className="table-scroll"><table><thead><tr><th>Mês</th><th>Grupo</th><th>Categoria</th><th>Despesa</th><th>Km</th><th>Observação</th><th>Valor</th><th>Pago</th><th>Pendente</th></tr></thead><tbody>{entries.map((e, i) => <tr key={`${e.date}-${e.group}-${e.name}-${i}`}><td>{monthLabel(e.date)}</td><td>{e.group}</td><td>{e.category || '—'}</td><td>{e.name}</td><td><input className="cell vehicle-km-input" type="text" inputMode="numeric" pattern="[0-9]*" aria-label={`Quilometragem de ${e.name} em ${monthLabel(e.date)}`} disabled={!kmEditing} value={e.km} onChange={(event) => { const value = event.target.value.replace(/\D/g, ''); onUpdateItem?.(e.rowIndex, e.itemIndex, { KM: value === '' ? '' : Number(value) }) }} /></td><td><input className="cell vehicle-observation-input" type="text" maxLength="500" aria-label={`Observação de ${e.name} em ${monthLabel(e.date)}`} disabled={!kmEditing} value={e.observation} onChange={(event) => onUpdateItem?.(e.rowIndex, e.itemIndex, { OBSERVACAO: event.target.value })} /></td><td>{brl(e.value)}</td><td>{brl(Math.min(e.paid, Math.max(e.value, 0)))}</td><td>{brl(Math.max(0, e.value - e.paid))}</td></tr>)}{!entries.length && <tr><td colSpan="9" className="muted">Sem lançamentos para este veículo.</td></tr>}</tbody>{entries.length > 0 && <tfoot><tr><th colSpan="6">Total</th><th>{brl(total)}</th><th>{brl(paid)}</th><th>{brl(pending)}</th></tr></tfoot>}</table></div></div>
+          <div className="card vehicle-table-card"><div className="vehicle-table-head"><h3>Lançamentos</h3><div className="vehicle-table-actions"><button type="button" className="sec sm" onClick={fitAllColumns}>↔ Ajustar colunas</button><button type="button" className="sec sm" onClick={() => setKmEditing((v) => !v)}>{kmEditing ? '🔓 Concluir edição' : '🔒 Editar Km e observações'}</button></div></div><div className="table-scroll"><table ref={tableRef}><colgroup>{headers.map((_, index) => <col key={index} style={columnWidths[index] ? { width: `${columnWidths[index]}px` } : undefined} />)}</colgroup><thead><tr>{headers.map((label, index) => <th key={label}>{label}<button type="button" className="vehicle-col-fit" title="Duplo clique para ajustar esta coluna" aria-label={`Ajustar coluna ${label}`} onDoubleClick={() => fitColumn(index)} /></th>)}</tr></thead><tbody>{entries.map((e, i) => <tr key={`${e.date}-${e.group}-${e.name}-${i}`}><td>{monthLabel(e.date)}</td><td>{e.group}</td><td>{e.category || '—'}</td><td>{e.name}</td><td><input className="cell vehicle-km-input" type="text" inputMode="numeric" pattern="[0-9]*" aria-label={`Quilometragem de ${e.name} em ${monthLabel(e.date)}`} disabled={!kmEditing} value={e.km} onChange={(event) => { const value = event.target.value.replace(/\D/g, ''); onUpdateItem?.(e.rowIndex, e.itemIndex, { KM: value === '' ? '' : Number(value) }) }} /></td><td><input className="cell vehicle-observation-input" type="text" maxLength="500" aria-label={`Observação de ${e.name} em ${monthLabel(e.date)}`} disabled={!kmEditing} value={e.observation} onChange={(event) => onUpdateItem?.(e.rowIndex, e.itemIndex, { OBSERVACAO: event.target.value })} /></td><td>{brl(e.value)}</td><td>{brl(Math.min(e.paid, Math.max(e.value, 0)))}</td><td>{brl(Math.max(0, e.value - e.paid))}</td></tr>)}{!entries.length && <tr><td colSpan="9" className="muted">Sem lançamentos para este veículo.</td></tr>}</tbody>{entries.length > 0 && <tfoot><tr><th colSpan="6">Total</th><th>{brl(total)}</th><th>{brl(paid)}</th><th>{brl(pending)}</th></tr></tfoot>}</table></div></div>
         </>}
       </div>
     </div>
