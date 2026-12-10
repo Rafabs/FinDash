@@ -204,6 +204,9 @@ export default function Dashboard({ data, period, setPeriod, cdi, cdiStatus, sel
         {resumo(data).slice(0, 4).map(([l, v, tone, ic]) => (
           <div className="card kpi" key={l}><span className="ic">{ic}</span><small>{l}</small><b className={tone}>{v}</b></div>
         ))}
+        <div className="card kpi" title="Soma das entradas registradas no Extrato no período selecionado; não inclui resgates.">
+          <span className="ic">📥</span><small>Entradas do Extrato · {labelOf(period)}</small><b>{brl(sum(ext, V))}</b>
+        </div>
         {(() => {
           const prev = (data.carteira || []).filter(isPrevidencia)
           if (!prev.length) return null

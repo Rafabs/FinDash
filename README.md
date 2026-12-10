@@ -731,11 +731,11 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 - [ ] Criar testes de regressão para PDFs do modelo atual e antigo, usando dados de exemplo anonimizados e verificando valores, datas e identificação dos ativos
 - [ ] Exibir um aviso se o salvamento automático no navegador falhar e orientar a exportação de uma cópia XLSX
 - [ ] Documentar os formatos de PDF aceitos, como a data do registro é escolhida e a limitação de arquivos sem texto selecionável
-- [ ] No dash, exibir o valor de entrada (proveniente de extrato)
 
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.12.07` Dashboard: card com o total de entradas provenientes do Extrato no período selecionado, separado dos resgates
 - [X] `v26.12.06` Aba Veículos: ajuste automático da largura das colunas ao conteúdo, individual ou em conjunto
 - [X] `v26.12.05` Aba Veículos: coluna de observação por lançamento, bloqueada por padrão e exibida somente nesta aba
 - [X] `v26.12.04` Aba Veículos: quilometragem bloqueada por padrão, com edição explícita e sem alteração pelo scroll
