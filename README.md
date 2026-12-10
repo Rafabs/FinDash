@@ -729,12 +729,12 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ## 🧭 Próximas melhorias (To Do)
 - [ ] Importação de PDFs: mostrar uma prévia com data, quantidade de ativos e patrimônio; pedir confirmação e avisar se o registro daquela data será substituído
 - [ ] Criar testes de regressão para PDFs do modelo atual e antigo, usando dados de exemplo anonimizados e verificando valores, datas e identificação dos ativos
-- [ ] Exibir um aviso se o salvamento automático no navegador falhar e orientar a exportação de uma cópia XLSX
 - [ ] Documentar os formatos de PDF aceitos, como a data do registro é escolhida e a limitação de arquivos sem texto selecionável
 
 ---
 
 ## 🗺️ Histórico de atualizações
+- [X] `v26.12.08` Aviso quando o salvamento automático no navegador falha, com botão para baixar uma cópia XLSX
 - [X] `v26.12.07` Dashboard: card com o total de entradas provenientes do Extrato no período selecionado, separado dos resgates
 - [X] `v26.12.06` Aba Veículos: ajuste automático da largura das colunas ao conteúdo, individual ou em conjunto
 - [X] `v26.12.05` Aba Veículos: coluna de observação por lançamento, bloqueada por padrão e exibida somente nesta aba

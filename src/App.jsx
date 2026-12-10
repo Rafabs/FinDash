@@ -33,6 +33,7 @@ import { scopeRows, scopeSummary } from './pdfScope.js'
 import Personalizar from './Personalizar.jsx'
 import { loadPrefs, applyPrefs, TAB_LABEL } from './prefs.js'
 import { CDI_CACHE_KEY, fetchLatestCdi, readCachedCdi, fetchLatestSelic, readCachedSelic, SELIC_CACHE_KEY } from './market.js'
+import './SaveWarning.css'
 
 // rótulos curtos da barra de abas no celular
 const TAB_SHORT = { renda: 'Renda', recomendacoes: 'Dicas', historico: 'Histórico' }
@@ -47,6 +48,7 @@ const load = () => {
 
 export default function App() {
   const [data, setData] = useState(load)
+  const [saveError, setSaveError] = useState('')
   const [tab, setTab] = useState('dash')
   const input = useRef()
   const [modal, setModal] = useState(false)
@@ -202,7 +204,14 @@ export default function App() {
   const theme = prefs.theme
   useEffect(() => { applyPrefs(prefs) }, [prefs])
 
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(data)) } catch {} }, [data])
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data))
+      setSaveError('')
+    } catch {
+      setSaveError('Não foi possível salvar as alterações neste navegador. Baixe uma cópia XLSX para não perder seus dados.')
+    }
+  }, [data])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -280,6 +289,10 @@ export default function App() {
   }
   const lockedCartRow = (r, k) => (r.__edit ? (isRV(r) ? k === 'TOTAL_ATUAL' : k === 'VLR_APLICACAO') : lockedCart(r, k))
   const cartCols = SHEETS.carteira.cols.map((c) => (c[0] === 'TIPO_INV' ? [c[0], 'select', c[2]] : c)) // Tipo vira lista (RF/RV) na edição
+  const downloadBackup = () => {
+    try { exportXlsx({ ...data, carteira: carteiraView, prefs }) }
+    catch { alertDialog({ title: 'Backup XLSX', icon: '⚠️', message: 'Não foi possível gerar a cópia XLSX.', detail: 'Tente novamente ou use a exportação XLSX do topo.' }) }
+  }
   const clearAll = async () => { if (await confirmDialog({ title: 'Limpar todos os dados', message: 'Apagar todos os dados salvos neste navegador?', detail: 'Exporte o XLSX antes se quiser guardar uma cópia. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true })) { skipEdit.current = true; resetFile(); setData({ carteira: [], extrato: [], categoriasExtrato: [], despesas: [], contasDespesas: [], veiculos: [], resgates: [], historico: [], notas: '', notasHtml: '' }); setTab('dash') } }
 
   const edit = (key) => (i, col, val) => setData((d) => {
@@ -323,6 +336,7 @@ export default function App() {
           <button className="icon" title="Alternar tema" onClick={() => setPrefs({ ...prefs, theme: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? '☀️' : '🌙'}</button>
         </div>
       </header>
+      {saveError && <div className="save-warning" role="alert"><span>⚠️ {saveError}</span><button type="button" onClick={downloadBackup}>Baixar cópia XLSX</button></div>}
       {empty && tab !== 'notas' ? <Landing onPick={openFile} onFile={handleFile} onDemo={() => { skipEdit.current = true; resetFile(); const ex = demoData(); setData({ ...ex, historico: demoHistorico(ex) }) }} onNotes={() => setTab('notas')} /> : (<>
       <div className={'shell' + (sideMini ? ' side-mini' : '')}>
       <nav className="tabs" aria-label="Seções do app">
