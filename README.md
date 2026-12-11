@@ -727,9 +727,10 @@ O comando atualiza o `src/version.js` e acrescenta uma linha no topo do **Histó
 ---
 
 ## 🧭 Próximas melhorias (To Do)
-- [ ] Importação de PDFs: mostrar uma prévia com data, quantidade de ativos e patrimônio; pedir confirmação e avisar se o registro daquela data será substituído
-- [ ] Criar testes de regressão para PDFs do modelo atual e antigo, usando dados de exemplo anonimizados e verificando valores, datas e identificação dos ativos
-- [ ] Documentar os formatos de PDF aceitos, como a data do registro é escolhida e a limitação de arquivos sem texto selecionável
+- [ ] Criar orçamento mensal por grupo e categoria, mostrando valor planejado, realizado e saldo disponível no Dashboard
+- [ ] Comparar o período selecionado com o período anterior equivalente, destacando variações de entradas, despesas e saldo
+- [ ] Na aba Veículos, calcular a distância percorrida e o custo por quilômetro entre registros de Km
+- [ ] Criar prévia de importação de XLSX/CSV com contagem de registros, possíveis duplicatas e escolha entre substituir ou mesclar os dados
 
 ---
 
